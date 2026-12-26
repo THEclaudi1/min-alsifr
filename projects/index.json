@@ -1,0 +1,124 @@
+{
+  "projects": [
+    {
+      "order": 1,
+      "slug": "http-server",
+      "title": "خادم HTTP من الصفر",
+      "en": "Build your own HTTP server",
+      "level": "مبتدئ",
+      "level_slug": "beginner",
+      "time": "ساعتان",
+      "lang": "Python",
+      "summary": "خادم يقرأ الطلبات ويكتب الاستجابات عبر TCP، بلا Flask ولا Express.",
+      "build_on": null
+    },
+    {
+      "order": 2,
+      "slug": "key-value-store",
+      "title": "قاعدة بيانات مفتاح/قيمة",
+      "en": "Build a key-value store",
+      "level": "مبتدئ",
+      "level_slug": "beginner",
+      "time": "ساعتان",
+      "lang": "Python",
+      "summary": "تخزين يكتب كل عملية في ملف log، ويعيد قراءته بعد التوقف أو الانهيار.",
+      "build_on": null
+    },
+    {
+      "order": 3,
+      "slug": "url-shortener",
+      "title": "مختصر روابط",
+      "en": "Build a URL shortener",
+      "level": "مبتدئ",
+      "level_slug": "beginner",
+      "time": "ساعتان",
+      "lang": "Python",
+      "summary": "HTTP وتخزين وتوليد أكواد قصيرة، مع حساب كل نقرة.",
+      "build_on": "key-value-store"
+    },
+    {
+      "order": 4,
+      "slug": "websocket-chat",
+      "title": "دردشة بـWebSocket",
+      "en": "Build a WebSocket chat",
+      "level": "متوسط",
+      "level_slug": "intermediate",
+      "time": "3 ساعات",
+      "lang": "Python",
+      "summary": "handshake وframes بيديك، ودردشة تصل إلى كل متصل في اللحظة نفسها.",
+      "build_on": "http-server"
+    },
+    {
+      "order": 5,
+      "slug": "job-queue",
+      "title": "طابور مهام بـworkers",
+      "en": "Build a job queue",
+      "level": "متوسط",
+      "level_slug": "intermediate",
+      "time": "3 ساعات",
+      "lang": "Python",
+      "summary": "مهام تنتظر، وworkers تعمل، وإعادة محاولة بـbackoff، ومهام مؤجلة.",
+      "build_on": "key-value-store"
+    },
+    {
+      "order": 6,
+      "slug": "search-engine",
+      "title": "محرك بحث صغير",
+      "en": "Build a search engine",
+      "level": "متوسط",
+      "level_slug": "intermediate",
+      "time": "4 ساعات",
+      "lang": "Python",
+      "summary": "inverted index وTF-IDF وبحث دقيق على عبارة كاملة.",
+      "build_on": "key-value-store"
+    },
+    {
+      "order": 7,
+      "slug": "mini-git",
+      "title": "git مصغّر",
+      "en": "Build a tiny git",
+      "level": "متوسط",
+      "level_slug": "intermediate",
+      "time": "4 ساعات",
+      "lang": "Python",
+      "summary": "objects بأسماء sha1، وtrees، وcommits، وcheckout يعيد النسخ القديمة.",
+      "build_on": "key-value-store"
+    },
+    {
+      "order": 8,
+      "slug": "interpreter",
+      "title": "لغة برمجة صغيرة",
+      "en": "Build a small programming language",
+      "level": "متقدم",
+      "level_slug": "advanced",
+      "time": "5 ساعات",
+      "lang": "Python",
+      "summary": "lexer وparser وAST وevaluator: لغة فيها دوال وclosures.",
+      "build_on": null
+    },
+    {
+      "order": 9,
+      "slug": "sandbox-runner",
+      "title": "مشغّل كود غير موثوق",
+      "en": "Build a sandbox runner",
+      "level": "متقدم",
+      "level_slug": "advanced",
+      "time": "3 ساعات",
+      "lang": "Python",
+      "summary": "نشغّل كود الآخرين بحدود على الCPU والذاكرة والوقت.",
+      "build_on": null
+    },
+    {
+      "order": 10,
+      "slug": "raft-consensus",
+      "title": "إجماع Raft",
+      "en": "Build Raft consensus",
+      "level": "متقدم",
+      "level_slug": "advanced",
+      "time": "6 ساعات",
+      "lang": "Python",
+      "summary": "خمس عقد، وانتخاب قائد، وتكرار الlog، وcommit بالأغلبية.",
+      "build_on": null
+    }
+  ]
+}

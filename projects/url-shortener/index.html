@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مختصر روابط — من الصفر</title>
+<meta name="description" content="HTTP وتخزين وتوليد أكواد قصيرة، مع حساب كل نقرة.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%230f766e'/%3E%3Ctext%20x='16'%20y='23'%20font-size='20'%20text-anchor='middle'%20fill='%23fff'%20font-family='monospace'%3E/%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0f766e">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="brand" href="../../index.html"><span class="brand-mark">/</span> من الصفر</a>
+  <nav class="site-nav">
+    <a href="../../index.html#projects">المشاريع</a>
+    <a href="../../contribute.html">المساهمة</a>
+  </nav>
+</header>
+<main class="wrap">
+  <nav class="crumbs"><a href="../../index.html">الرئيسية</a><span>/</span><a href="../../index.html#projects">المشاريع</a><span>/</span><span>مختصر روابط</span></nav>
+  <article data-project="url-shortener" data-level="beginner">
+    <h1>مختصر روابط</h1>
+    <p class="subtitle-latin">Build a URL shortener</p>
+    <ul class="chips">
+      <li><span class="badge level-beginner">مبتدئ</span></li>
+      <li class="chip">⏱ ساعتان</li>
+      <li class="chip">Python</li>
+      <li class="chip">يُبنى على <a href="../key-value-store/index.html">قاعدة بيانات مفتاح/قيمة</a></li>
+    </ul>
+    <div class="intro"><p>bit.ly وt.co يبدوان بسيطين، لكن وراءهما ثلاثة أجزاء: خادم يستقبل الطلبات، وتخزين يحفظ الربط بين الكود والرابط الطويل، وطريقة لتوليد كود قصير بلا تكرار.</p><p>في هذا المشروع نجمع ما بنيناه قبلًا: HTTP من مشروع الخادم، وlog store من مشروع قاعدة البيانات. هذه أول مرة تعمل فيها مساريع معًا، وهذا هو الشكل الحقيقي لأي تطبيق ويب.</p><p>سنضيف مسألة مهمة: يجب أن يكون العداد محفوظًا، وإلا فإن إعادة تشغيل الخادم تعيد إعطاء الأكواد نفسها لروابط مختلفة، وهو خطأ شائع في البدايات.</p></div>
+
+    <section>
+      <h2>الخطة</h2>
+      <ol class="plan"><li>التصميم قبل الكود</li><li>من رقم إلى كود: base62</li><li>العداد يجب أن يعيش أطول من الخادم</li><li>استقبال الرابط والتحقق منه</li><li>التحويل: 302 وعدّ النقرات</li><li>الاستجابات: الشكل نفسه دائمًا</li></ol>
+    </section>
+
+    <section class="steps">
+      <h2>خطوة بخطوة</h2>
+      <div class="step"><h3><span class="num">1</span>التصميم قبل الكود</h3><p>لدينا نقطتا وصول: POST /api/shorten يأخذ رابطًا طويلًا ويعيد كودًا، وGET /abc يحوّلك إلى الرابط الأصلي (abc هو الكود). وإضافة GET /api/stats/abc لمعرفة عدد النقرات. لكل نقطة استجابة واضحة، حتى في الأخطاء.</p></div><div class="step"><h3><span class="num">2</span>من رقم إلى كود: base62</h3><p>بدل استخدام UUID طويل، نستخدم عدادًا ونحوّله إلى base62 (0-9، a-z، A-Z). الرقم 1001 يصبح g9: حرفان. القاعدة هي نفسها في التحويل من decimal: قسمة وباقٍ، لكن بـ62 بدل 10.</p><div class="code "><div class="code-head"><span class="code-path">code/shortener.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>def to_base62(n: int) -&gt; str:
+    """62 حرفًا: 0-9 a-z A-Z. رقم صغير ← كود قصير."""
+    if n == 0:
+        return "0"
+    out = ""
+    while n:
+        n, rem = divmod(n, BASE)
+        out = ALPHABET[rem] + out
+    return out</code></pre></div></div><div class="step"><h3><span class="num">3</span>العداد يجب أن يعيش أطول من الخادم</h3><p>لو خزّنا العداد في الذاكرة فقط، لأعاد كل restart تصفيره، ثم يأخذ رابطين مختلفين الكود نفسه. لذلك نخزّنه في الstore نفسه ونقرأه قبل الزيادة عليه.</p><div class="code "><div class="code-head"><span class="code-path">code/shortener.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>def next_id() -&gt; int:
+    """العداد محفوظ في قاعدة البيانات، فلا يتكرر بعد restart."""
+    current = DB.get("__counter__") or 1000
+    nxt = int(current) + 1
+    DB.set("__counter__", nxt)
+    return nxt</code></pre></div></div><div class="step"><h3><span class="num">4</span>استقبال الرابط والتحقق منه</h3><p>لا تقبل أي نص: يجب أن يبدأ بـhttp:// أو https://، وإلا فسترسل الناس إلى شيء مثل javascript: وهذه ثغرة أمنية. لاحظ كيف نقرأ الجسم: قد يكون وصل مع الheaders في القراءة نفسها، وهذا الخطأ يجعل الخادم ينتظر إلى الأبد.</p><div class="code "><div class="code-head"><span class="code-path">code/shortener.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    if method == "POST" and path == "/api/shorten":
+        payload = json.loads(read_body(conn, headers, rest) or b"{}")
+        url = (payload.get("url") or "").strip()
+        if not url.startswith(("http://", "https://")):
+            send(conn, 400, b'{"error":"url must start with http:// or https://"}')
+            print(f'POST /api/shorten -&gt; 400')
+            return
+        code = to_base62(next_id())
+        DB.set(code, {"url": url, "hits": 0})
+        body = json.dumps({"code": code, "short": f"http://127.0.0.1:8770/{code}", "url": url}).encode()
+        send(conn, 200, body)
+        print(f'POST /api/shorten -&gt; 200 code={code}')</code></pre></div></div><div class="step"><h3><span class="num">5</span>التحويل: 302 وعدّ النقرات</h3><p>عند وصول GET /abc نبحث عن الرابط، ونزيد عدد النقرات، ونعيد 302 مع Location. نستخدم 302 لا 301: فـ301 تعني دائمًا وتُخزَّن في المتصفح، وبعدها لا تستطيع تعديل النقرات ولا تغيير الوجهة.</p><div class="code "><div class="code-head"><span class="code-path">code/shortener.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    if method == "GET":
+        code = path.lstrip("/")
+        rec = DB.get(code)
+        if not rec:
+            send(conn, 404, b"&lt;h1&gt;404&lt;/h1&gt;", "text/html; charset=utf-8")
+            print(f"GET /{code} -&gt; 404")
+            return
+        rec["hits"] += 1
+        DB.set(code, rec)
+        send(conn, 302, b"", "text/plain", extra=f"Location: {rec['url']}\r\n")
+        print(f"GET /{code} -&gt; 302 Location: {rec['url']}")</code></pre></div></div><div class="step"><h3><span class="num">6</span>الاستجابات: الشكل نفسه دائمًا</h3><p>دالة واحدة تكتب الاستجابة، حتى تعيد كل نقطة الوصول الشكل نفسه: status وContent-Type وContent-Length. هذا يمنع الأخطاء الغريبة التي تحدث عندما تكتب كل نقطة استجابتها بطريقتها.</p><div class="code "><div class="code-head"><span class="code-path">code/shortener.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>def send(conn, status, body: bytes, ctype="application/json; charset=utf-8", extra=""):
+    head = (
+        f"HTTP/1.1 {status} {REASONS[status]}\r\n"
+        f"Content-Type: {ctype}\r\n"
+        f"Content-Length: {len(body)}\r\n"
+        f"{extra}"
+        "Connection: close\r\n\r\n"
+    )
+    conn.sendall(head.encode("latin-1") + body)</code></pre></div></div>
+    </section>
+
+    <section>
+      <h2>كيف تشغّله</h2>
+      <p>يشغّل الdemo الخادم في temp directory (حتى لا تبقى بيانات في المستودع)، ويرسل رابطًا طويلًا، ويأخذ الكود، ويضرب عليه مرتين، ويعرض stats، ويجرّب رابطًا غير صالح، ثم كودًا غير موجود.</p>
+      <div class="term"><div class="term-head">terminal</div><pre>cd projects/url-shortener/code
+python3 demo.py</pre></div>
+      <h3 class="out-title">ما ستراه</h3>
+      <div class="term"><div class="term-head">output</div><pre>listening on http://127.0.0.1:8770
+--&gt; POST /api/shorten
+&lt;-- 200 {'code': 'g9', 'short': 'http://127.0.0.1:8770/g9', 'url': 'https://example.com/blog/2026/12/how-http-works?utm_source=newsletter&amp;utm_campaign=launch'}
+
+POST /api/shorten -&gt; 200 code=g9
+--&gt; GET /g9
+&lt;-- 302 Found Location=https://example.com/blog/2026/12/how-http-works?utm_source=newsletter&amp;utm_campaign=launch
+
+GET /g9 -&gt; 302 Location: https://example.com/blog/2026/12/how-http-works?utm_source=newsletter&amp;utm_campaign=launch
+--&gt; GET /g9
+&lt;-- 302 Found Location=https://example.com/blog/2026/12/how-http-works?utm_source=newsletter&amp;utm_campaign=launch
+
+GET /g9 -&gt; 302 Location: https://example.com/blog/2026/12/how-http-works?utm_source=newsletter&amp;utm_campaign=launch
+GET /api/stats/g9 -&gt; 200 hits=2
+--&gt; GET /api/stats/g9
+&lt;-- 200 OK Location=None
+    {"code": "g9", "url": "https://example.com/blog/2026/12/how-http-works?utm_source=newsletter&amp;utm_campaign=launch", "hits": 2}
+
+POST /api/shorten -&gt; 400
+--&gt; POST /api/shorten
+&lt;-- 400 Bad Request Location=None
+    {"error":"url must start with http:// or https://"}
+
+GET /zzzz -&gt; 404
+--&gt; GET /zzzz
+&lt;-- 404 Not Found Location=None
+    &lt;h1&gt;404&lt;/h1&gt;</pre></div>
+    </section>
+
+    <section>
+      <h2>ما ينهار في الواقع</h2>
+      <ul class="risks"><li>لا يوجد rate limiting: يمكن لأحدهم إرسال آلاف الروابط وملء التخزين.</li><li>لا حماية من الروابط الخبيثة: في الواقع تحتاج فحصًا للوجهة قبل تحويل الناس إليها.</li><li>العداد المتسلسل يكشف عدد روابطك، ويمكن تخمين أكواد الآخرين. الحل: كود عشوائي مع التحقق من التكرار.</li><li>كل نقرة تُكتب على القرص بـfsync: هذا مضمون لكنه بطيء. المواقع الكبيرة تجمع النقرات في الذاكرة وتكتبها دفعة واحدة.</li></ul>
+    </section>
+
+    <section>
+      <h2>تمارين</h2>
+      <ol class="exercises"><li>استبدل العداد المتسلسل بكود عشوائي من ستة أحرف، وتأكد من عدم وجود تعارض قبل تسجيله.</li><li>أضف تاريخ انتهاء لكل رابط، وأعد 410 Gone بعد مروره.</li><li>أضف نقطة وصول تعيد أكثر عشرة روابط استخدامًا مرتبة حسب النقرات.</li></ol>
+    </section>
+
+    <section class="outro">
+      <h2>ما وصلت إليه</h2>
+      <p>الآن لديك تطبيق ويب كامل: HTTP وتخزين وعداد محفوظ. جرّب إرسال رابطين، ومراقبة الstats، ثم أوقف الخادم وأعد تشغيله لتتأكد أن الأكواد لم تتكرر.</p>
+    </section>
+
+    <section>
+      <h2>الكود الكامل</h2>
+      <p>الملفات كاملة هنا، وتعمل كما هي:</p>
+      <ul class="files"><li><a href="code/demo.py">code/demo.py</a><span>1670 بايت</span></li><li><a href="code/shortener.py">code/shortener.py</a><span>4411 بايت</span></li><li><a href="code/store.py">code/store.py</a><span>874 بايت</span></li></ul>
+    </section>
+  </article>
+  <nav class="pager"><a class="prev" href="../key-value-store/index.html">→ قاعدة بيانات مفتاح/قيمة</a><a class="next" href="../websocket-chat/index.html">دردشة بـWebSocket ←</a></nav>
+</main>
+<footer class="site-foot">
+  <p>من الصفر — مشاريع مفتوحة المصدر لفهم التقنية من الداخل. <a href="../../LICENSE">رخصة MIT</a>.</p>
+</footer>
+<a class="wa-float" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener" aria-label="تواصل معي على واتساب" title="لديك سؤال؟ أرسله لي على واتساب">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+</a>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

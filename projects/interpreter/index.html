@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لغة برمجة صغيرة — من الصفر</title>
+<meta name="description" content="lexer وparser وAST وevaluator: لغة فيها دوال وclosures.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%230f766e'/%3E%3Ctext%20x='16'%20y='23'%20font-size='20'%20text-anchor='middle'%20fill='%23fff'%20font-family='monospace'%3E/%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0f766e">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="brand" href="../../index.html"><span class="brand-mark">/</span> من الصفر</a>
+  <nav class="site-nav">
+    <a href="../../index.html#projects">المشاريع</a>
+    <a href="../../contribute.html">المساهمة</a>
+  </nav>
+</header>
+<main class="wrap">
+  <nav class="crumbs"><a href="../../index.html">الرئيسية</a><span>/</span><a href="../../index.html#projects">المشاريع</a><span>/</span><span>لغة برمجة صغيرة</span></nav>
+  <article data-project="interpreter" data-level="advanced">
+    <h1>لغة برمجة صغيرة</h1>
+    <p class="subtitle-latin">Build a small programming language</p>
+    <ul class="chips">
+      <li><span class="badge level-advanced">متقدم</span></li>
+      <li class="chip">⏱ 5 ساعات</li>
+      <li class="chip">Python</li>
+      
+    </ul>
+    <div class="intro"><p>كل لغة برمجة تعمل بالطريقة نفسها: تقرأ النص، وتقسمه إلى توكنات، وتبني منه شجرة (AST)، ثم تنفّذ الشجرة. الفرق بين Python وJavaScript وPHP في التفاصيل لا في الفكرة.</p><p>في هذا المشروع نبني لغة صغيرة اسمها mini: فيها متغيرات ودوال وclosures وif وwhile وprint. ستكتب برنامجًا بها وسيعمل، وستفهم لماذا تعطي «1 + 2 * 3» النتيجة 7 لا 9.</p><p>هذا أصعب مشروع في المستودع، لكنه الذي يغيّر نظرتك للبرمجة: بعد أن تكتب parser تصبح كل لغة واضحة المعنى.</p></div>
+
+    <section>
+      <h2>الخطة</h2>
+      <ol class="plan"><li>أربع مراحل، كل واحدة تعمل على ناتج ما قبلها</li><li>التوكنات: نصوص صغيرة</li><li>الparser: let وfn</li><li>الparser: if وwhile وprint</li><li>الأولوية: لماذا 1 + 2 * 3 = 7</li><li>المتغيرات: سلسلة من البيئات</li><li>التنفيذ: لكل عقدة معنى</li></ol>
+    </section>
+
+    <section class="steps">
+      <h2>خطوة بخطوة</h2>
+      <div class="step"><h3><span class="num">1</span>أربع مراحل، كل واحدة تعمل على ناتج ما قبلها</h3><p>lexer: نص ← توكنات. parser: توكنات ← AST. evaluator: AST ← نتيجة. ناتج كل مرحلة هو دخل التي بعدها، وهذا يجعل كل جزء قابلًا للاختبار وحده. وعندما يظهر خطأ تعرف في أي مرحلة وقع.</p></div><div class="step"><h3><span class="num">2</span>التوكنات: نصوص صغيرة</h3><p>نعتبر كل شيء نوعًا: رقم، نص، اسم، كلمة مفتاحية، أو عملية. المسافات والتعليقات تُتجاهل. لاحظ أن == و!= و&lt;= تُقرأ قبل = و&lt;، وإلا انقسمت خطأً. الترتيب في التعبير النمطي مهم.</p><div class="code "><div class="code-head"><span class="code-path">code/mini.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>TOKEN_RE = re.compile(
+    r"""
+      \s+                      # مسافات
+    | \#[^\n]*                 # تعليق
+    | (?P&lt;num&gt;\d+(?:\.\d+)?)
+    | (?P&lt;str&gt;"(?:[^"\\]|\\.)*")
+    | (?P&lt;ident&gt;[A-Za-z_\u0600-\u06FF][A-Za-z0-9_\u0600-\u06FF]*)
+    | (?P&lt;op&gt;==|!=|&lt;=|&gt;=|[-+*/%&lt;&gt;=(){},;!])
+    """,
+    re.VERBOSE,
+)</code></pre></div></div><div class="step"><h3><span class="num">3</span>الparser: let وfn</h3><p>يقرأ الparser التوكنات واحدًا واحدًا. عندما يجد let يأخذ الاسم، ويتوقع =، ويقرأ التعبير، ويتوقع ;. والأمر نفسه مع fn: الاسم، ثم الparameters بين قوسين، ثم الجسم بين { }. إن نقص شيء رمى خطأً يقول ما كان متوقعًا، وهذا ما يجعل رسائل الأخطاء مفيدة.</p><div class="code "><div class="code-head"><span class="code-path">code/mini.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def statement(self):
+        if self.check("kw", "let"):
+            self.take()
+            name = self.take("ident")
+            self.take("op", "=")
+            value = self.expression()
+            self.take("op", ";")
+            return ("let", name, value)
+        if self.check("kw", "fn"):
+            self.take()
+            name = self.take("ident")
+            self.take("op", "(")
+            params = []
+            while not self.check("op", ")"):
+                params.append(self.take("ident"))
+                if self.check("op", ","):
+                    self.take()
+            self.take("op", ")")
+            return ("fn", name, params, self.block())</code></pre></div></div><div class="step"><h3><span class="num">4</span>الparser: if وwhile وprint</h3><p>تأخذ if وwhile شرطًا بين قوسين وجسمًا بين { }، وelse اختيارية. تقبل print قيمًا متعددة مفصولة بفواصل وتطبعها بمسافة. لاحظ أننا قبلنا الشكلين print(...) وprint ... ; حتى لا تكون اللغة مزعجة للمتعلم.</p><div class="code "><div class="code-head"><span class="code-path">code/mini.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>        if self.check("kw", "if"):
+            self.take()
+            self.take("op", "(")
+            cond = self.expression()
+            self.take("op", ")")
+            then = self.block()
+            other = None
+            if self.check("kw", "else"):
+                self.take()
+                other = self.block()
+            return ("if", cond, then, other)
+        if self.check("kw", "while"):
+            self.take()
+            self.take("op", "(")
+            cond = self.expression()
+            self.take("op", ")")
+            return ("while", cond, self.block())
+        if self.check("kw", "return"):
+            self.take()
+            value = None if self.check("op", ";") else self.expression()
+            self.take("op", ";")
+            return ("return", value)
+        if self.check("kw", "print"):
+            self.take()
+            values = []
+            if self.check("op", "("):        # print(...) أو print ... ;
+                self.take()
+                while not self.check("op", ")"):
+                    values.append(self.expression())
+                    if self.check("op", ","):
+                        self.take()
+                self.take("op", ")")
+            else:
+                values.append(self.expression())
+                while self.check("op", ","):
+                    self.take()
+                    values.append(self.expression())
+            self.take("op", ";")
+            return ("print", values)</code></pre></div></div><div class="step"><h3><span class="num">5</span>الأولوية: لماذا 1 + 2 * 3 = 7</h3><p>نقسم التعبيرات إلى طبقات: comparison في الأعلى، ثم + و-، ثم * و/ و%، ثم unary. كل طبقة تنادي التي تحتها. هذا يضمن أن الضرب يُحسب قبل الجمع بلا أقواس، وهي فكرة precedence climbing.</p><div class="code "><div class="code-head"><span class="code-path">code/mini.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def comparison(self):
+        node = self.additive()
+        while self.peek()[1] in ("==", "!=", "&lt;", "&lt;=", "&gt;", "&gt;="):
+            op = self.take("op")
+            node = ("binop", op, node, self.additive())
+        return node</code></pre></div></div><div class="step"><h3><span class="num">6</span>المتغيرات: سلسلة من البيئات</h3><p>لكل نطاق Env فيه dict. تأخذ الدالة نسخة من البيئة التي عُرِّفت فيها (closure)، وهذا ما يجعلها تتذكر متغيراتها بعد انتهائها. وassign يبحث في السلسلة كاملة، لأن إعطاء قيمة لمتغير موجود عند الأب يجب أن يعدّله هو لا أن ينشئ متغيرًا جديدًا.</p><div class="code "><div class="code-head"><span class="code-path">code/mini.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>class Env:
+    def __init__(self, parent=None):
+        self.vars = {}
+        self.parent = parent
+
+    def define(self, name, value):
+        self.vars[name] = value
+
+    def get(self, name):
+        env = self
+        while env:
+            if name in env.vars:
+                return env.vars[name]
+            env = env.parent
+        raise NameError(f"المتغير {name!r} غير موجود")
+
+    def assign(self, name, value):
+        env = self
+        while env:
+            if name in env.vars:
+                env.vars[name] = value
+                return
+            env = env.parent
+        raise NameError(f"لا يمكن إعطاء قيمة لـ{name!r}، فهو غير معرّف")</code></pre></div></div><div class="step"><h3><span class="num">7</span>التنفيذ: لكل عقدة معنى</h3><p>evaluate تحسب القيمة (تعبيرات)، وrun تنفّذ (statements). يعمل return بـexception: نرمي signal وتلتقطه الدالة، وهذا يجعل الرجوع من وسط boucle سهلًا. الطريقة نفسها تُستخدم في كثير من المفسرات الحقيقية، وفيها نتحقق أن شرط while ما زال صحيحًا في كل دورة.</p><div class="code "><div class="code-head"><span class="code-path">code/mini.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>def run(node, env):
+    kind = node[0]
+    if kind == "block":
+        for statement in node[1]:
+            run(statement, env)
+        return
+    if kind == "let":
+        env.define(node[1], evaluate(node[2], env))
+        return
+    if kind == "assign":
+        env.assign(node[1], evaluate(node[2], env))
+        return
+    if kind == "fn":
+        env.define(node[1], Function(node[1], node[2], node[3], env))
+        return
+    if kind == "if":
+        if evaluate(node[1], env):
+            run(node[2], env)
+        elif node[3] is not None:
+            run(node[3], env)
+        return
+    if kind == "while":
+        guard = 0
+        while evaluate(node[1], env):
+            run(node[2], env)
+            guard += 1
+            if guard &gt; 1_000_000:
+                raise RuntimeError("boucle بلا نهاية")
+        return
+    if kind == "return":
+        raise ReturnSignal(evaluate(node[1], env) if node[1] else None)
+    if kind == "print":
+        print(" ".join(to_text(evaluate(value, env)) for value in node[1]))
+        return
+    if kind == "expr":
+        evaluate(node[1], env)
+        return
+    raise RuntimeError(f"statement غير معروف: {kind}")</code></pre></div></div>
+    </section>
+
+    <section>
+      <h2>كيف تشغّله</h2>
+      <p>يشغّل الdemo ملف program.mini: فيه factorial وfib وclosure تَعُدّ وwhile. ثم يطبع الAST لسطر صغير لترى الشجرة، ويجرّب في النهاية ثلاثة برامج فيها أخطاء ويعرض الرسائل.</p>
+      <div class="term"><div class="term-head">terminal</div><pre>cd projects/interpreter/code
+python3 demo.py</pre></div>
+      <h3 class="out-title">ما ستراه</h3>
+      <div class="term"><div class="term-head">output</div><pre>=== تشغيل program.mini ===
+[lexer] 198 token
+سلام من لغتي
+6! = 720
+counter: 1 2 3
+sum 0..4 = 10
+fib(15) = 610
+النتيجة النهائية: 6
+
+=== AST لـ: let x = 1 + 2 * 3; ===
+[lexer] 9 token
+('block', [('let', 'x', ('binop', '+', ('lit', 1), ('binop', '*', ('lit', 2), ('lit', 3))))])
+
+=== أخطاء واضحة ===
+[lexer] 4 token
+'let = 5;' -&gt; SyntaxError: كنت أتوقع ident ووجدت '='
+[lexer] 5 token
+'print(y);' -&gt; NameError: المتغير 'y' غير موجود
+[lexer] 20 token
+'fn f(a) { return a; } print(f(1, 2));' -&gt; TypeError: f تأخذ 1 arguments وأعطيت 2</pre></div>
+    </section>
+
+    <section>
+      <h2>ما ينهار في الواقع</h2>
+      <ul class="risks"><li>لا يوجد type checking: 1 + "a" يرمي TypeError من Python لا خطأ مفهومًا من اللغة.</li><li>كل الأرقام float في البداية، ولهذا نحوّلها إلى int عندما تكون صحيحة. لغة حقيقية تفرّق بين int وfloat.</li><li>لا يوجد scope للblock: let داخل if يبقى ظاهرًا في الخارج. Python تفعل ذلك، لكن لغات أخرى لا.</li><li>الخطأ يوقف كل شيء بلا رقم السطر: تحتاج تسجيل الموضع مع كل توكن لتعطي رسائل مثل «السطر 4».</li></ul>
+    </section>
+
+    <section>
+      <h2>تمارين</h2>
+      <ol class="exercises"><li>أضف سلاسل نصية بأساليب (methods) مثل upper() وlength، واختبرها في برنامج.</li><li>أضف for loop على قائمة، وأضف القوائم (arrays) إلى اللغة.</li><li>أضف رقم السطر لكل توكن، واجعل رسائل الأخطاء تحدد الموضع بدقة.</li></ol>
+    </section>
+
+    <section class="outro">
+      <h2>ما وصلت إليه</h2>
+      <p>الآن لديك لغة تعمل: تكتب فيها، وتقرأ، وتنفّذ. هذه هي السلسلة نفسها في Python وJavaScript. من هنا تصبح أي لغة جديدة واضحة المعنى، وأي خطأ في تعبير تعرف من أين جاء.</p>
+    </section>
+
+    <section>
+      <h2>الكود الكامل</h2>
+      <p>الملفات كاملة هنا، وتعمل كما هي:</p>
+      <ul class="files"><li><a href="code/demo.py">code/demo.py</a><span>672 بايت</span></li><li><a href="code/mini.py">code/mini.py</a><span>11602 بايت</span></li><li><a href="code/program.mini">code/program.mini</a><span>650 بايت</span></li></ul>
+    </section>
+  </article>
+  <nav class="pager"><a class="prev" href="../mini-git/index.html">→ git مصغّر</a><a class="next" href="../sandbox-runner/index.html">مشغّل كود غير موثوق ←</a></nav>
+</main>
+<footer class="site-foot">
+  <p>من الصفر — مشاريع مفتوحة المصدر لفهم التقنية من الداخل. <a href="../../LICENSE">رخصة MIT</a>.</p>
+</footer>
+<a class="wa-float" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener" aria-label="تواصل معي على واتساب" title="لديك سؤال؟ أرسله لي على واتساب">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+</a>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إجماع Raft — من الصفر</title>
+<meta name="description" content="خمس عقد، وانتخاب قائد، وتكرار الlog، وcommit بالأغلبية.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%230f766e'/%3E%3Ctext%20x='16'%20y='23'%20font-size='20'%20text-anchor='middle'%20fill='%23fff'%20font-family='monospace'%3E/%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0f766e">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="brand" href="../../index.html"><span class="brand-mark">/</span> من الصفر</a>
+  <nav class="site-nav">
+    <a href="../../index.html#projects">المشاريع</a>
+    <a href="../../contribute.html">المساهمة</a>
+  </nav>
+</header>
+<main class="wrap">
+  <nav class="crumbs"><a href="../../index.html">الرئيسية</a><span>/</span><a href="../../index.html#projects">المشاريع</a><span>/</span><span>إجماع Raft</span></nav>
+  <article data-project="raft-consensus" data-level="advanced">
+    <h1>إجماع Raft</h1>
+    <p class="subtitle-latin">Build Raft consensus</p>
+    <ul class="chips">
+      <li><span class="badge level-advanced">متقدم</span></li>
+      <li class="chip">⏱ 6 ساعات</li>
+      <li class="chip">Python</li>
+      
+    </ul>
+    <div class="intro"><p>عندما يكون لديك خمسة خوادم ويجب أن تتفق على الترتيب نفسه للعمليات، لا تكفي الأغلبية البسيطة: تحتاج خوارزمية تتحمل سقوط أي واحد منها وتضمن ألا يقول خادمان شيئين متناقضين. Raft هي الخوارزمية التي تعمل في etcd وConsul وكثير من قواعد البيانات.</p><p>في هذا المشروع نبني محاكاة لخمس عقد في process واحد: شبكة فيها تأخير وضياع، وterms، وانتخاب قائد، وheartbeats، وتكرار الlog، وcommit بالأغلبية. ثم نُسقط القائد ونرى كيف يُختار جديد وكيف تعود الlogs متطابقة.</p><p>هذا مشروع صعب لأنه لا مكان فيه لإخفاء الخطأ: إن لم يكن الcommit بالأغلبية فسترى العقد تفترق. لكنه أفضل مشروع لفهم معنى «الإجماع» فعلًا.</p></div>
+
+    <section>
+      <h2>الخطة</h2>
+      <ol class="plan"><li>المشكلة: من أين تأتي الثقة</li><li>الroles والterms</li><li>الانتخاب: طلب الأصوات</li><li>قبول الصوت: ليس مجرد نعم</li><li>heartbeats وAppendEntries</li><li>commit: عندما توافق الأغلبية</li><li>الشبكة: تأخير وضياع</li></ol>
+    </section>
+
+    <section class="steps">
+      <h2>خطوة بخطوة</h2>
+      <div class="step"><h3><span class="num">1</span>المشكلة: من أين تأتي الثقة</h3><p>مع عقدة واحدة كل شيء سهل. مع خمس تحتاج قاعدة: أي قرار يُعدّ صحيحًا فقط إذا وافقت عليه أغلبية (3 من 5). هذه القاعدة تجعل قرارين متناقضين مستحيلين في الوقت نفسه، لأن أغلبية من 3 وأخرى من 3 لا بد أن تتشاركا عقدة على الأقل.</p></div><div class="step"><h3><span class="num">2</span>الroles والterms</h3><p>كل عقدة في حالة: follower أو candidate أو leader. ولكل فترة term: رقم يكبر. أي رسالة فيها term أكبر تجعل العقدة تعود follower. هذا الرقم هو ما يمنع قائدًا قديمًا من الاستمرار بعد أن تغيّر الوقت.</p><div class="code "><div class="code-head"><span class="code-path">code/raft.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def become_follower(self, term, now):
+        if term &gt; self.term:
+            self.term = term
+            self.voted_for = None
+        self.state = "follower"
+        self.reset_timer(now)</code></pre></div></div><div class="step"><h3><span class="num">3</span>الانتخاب: طلب الأصوات</h3><p>إذا لم يصلها heartbeat لمدة عشوائية (بين 0.3 و0.6 ثانية) تصبح العقدة candidate، وتزيد الterm، وتصوّت لنفسها، وترسل RequestVote للباقي. إن جمعت أغلبية صارت leader. العشوائية مهمة: هي ما يمنع الجميع من بدء انتخاب في اللحظة نفسها.</p><div class="code "><div class="code-head"><span class="code-path">code/raft.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def start_election(self, now):
+        self.state = "candidate"
+        self.term += 1
+        self.voted_for = self.id
+        self.votes = {self.id}
+        self.reset_timer(now)
+        self.say(f"بدأ انتخاب term={self.term}")
+        for peer in self.peers:
+            self.bus.send({"type": "RequestVote", "from": self.id, "to": peer,
+                           "term": self.term, "last_index": len(self.log) - 1,
+                           "last_term": self.last_log_term()}, now)</code></pre></div></div><div class="step"><h3><span class="num">4</span>قبول الصوت: ليس مجرد نعم</h3><p>لا تصوّت العقدة لأي أحد: يجب أن يكون الterm متساويًا، وألا تكون صوتت لآخر في هذا الterm، وأن يكون log الcandidate على الأقل بنفس القدم. الشرط الأخير هو ما يضمن أن القائد الجديد يملك كل ما تم قبل.</p><div class="code "><div class="code-head"><span class="code-path">code/raft.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>        if msg["type"] == "RequestVote":
+            up_to_date = (msg["last_term"], msg["last_index"]) &gt;= (self.last_log_term(), len(self.log) - 1)
+            granted = msg["term"] == self.term and self.voted_for in (None, msg["from"]) and up_to_date
+            if granted:
+                self.voted_for = msg["from"]
+                self.reset_timer(now)
+            self.bus.send({"type": "VoteReply", "from": self.id, "to": msg["from"],
+                           "term": self.term, "granted": granted}, now)</code></pre></div></div><div class="step"><h3><span class="num">5</span>heartbeats وAppendEntries</h3><p>يرسل القائد AppendEntries كل 0.08 ثانية حتى لو لم يكن لديه جديد: هذا هو الheartbeat الذي يمنع الانتخابات. كل رسالة فيها prev_index وprev_term، لتتأكد العقدة أن logها مطابق قبل الإضافة. إن لم يتطابق ترد بـfalse ويعود القائد خطوة للوراء ويعيد.</p><div class="code "><div class="code-head"><span class="code-path">code/raft.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>        elif msg["type"] == "AppendEntries":
+            if msg["term"] &lt; self.term:
+                self.bus.send({"type": "AppendReply", "from": self.id, "to": msg["from"],
+                               "term": self.term, "success": False, "match_index": -1}, now)
+                return
+            self.state = "follower"
+            self.reset_timer(now)
+            prev_index = msg["prev_index"]
+            if prev_index &gt;= 0 and (prev_index &gt;= len(self.log)
+                                    or self.log[prev_index]["term"] != msg["prev_term"]):
+                self.bus.send({"type": "AppendReply", "from": self.id, "to": msg["from"],
+                               "term": self.term, "success": False,
+                               "match_index": prev_index - 1}, now)
+                return
+            for offset, entry in enumerate(msg["entries"]):
+                index = prev_index + 1 + offset
+                if index &lt; len(self.log) and self.log[index]["term"] != entry["term"]:
+                    self.log = self.log[:index]        # تعارض: نحذف ما بعده
+                if index &gt;= len(self.log):
+                    self.log.append(entry)
+            if msg["leader_commit"] &gt; self.commit_index:
+                new_commit = min(msg["leader_commit"], len(self.log) - 1)
+                for i in range(self.commit_index + 1, new_commit + 1):
+                    self.applied.append(self.log[i]["command"])
+                    self.say(f"commit index={i} {self.log[i]['command']}")
+                self.commit_index = new_commit
+            self.bus.send({"type": "AppendReply", "from": self.id, "to": msg["from"],
+                           "term": self.term, "success": True,
+                           "match_index": len(self.log) - 1}, now)</code></pre></div></div><div class="step"><h3><span class="num">6</span>commit: عندما توافق الأغلبية</h3><p>يحسب القائد كم عقدة لديها هذا الentry. إن كانت الأغلبية يعمل commit له ويرسل commit_index للباقي. ملاحظة دقيقة: لا يعمل القائد commit إلا لentries من الterm الخاص به، لأن entries من terms قديمة قد تُستبدل.</p><div class="code "><div class="code-head"><span class="code-path">code/raft.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def advance_commit(self):
+        for index in range(len(self.log) - 1, self.commit_index, -1):
+            if self.log[index]["term"] != self.term:
+                continue                      # لا نأتمن entries من terms قديمة
+            replicated = 1 + sum(1 for p in self.peers if self.match_index.get(p, -1) &gt;= index)
+            if replicated &gt; (len(self.peers) + 1) // 2:
+                for i in range(self.commit_index + 1, index + 1):
+                    self.applied.append(self.log[i]["command"])
+                    self.say(f"commit index={i} {self.log[i]['command']}")
+                self.commit_index = index
+                break</code></pre></div></div><div class="step"><h3><span class="num">7</span>الشبكة: تأخير وضياع</h3><p>يرسل الBus الرسائل بتأخير عشوائي ويضيّع 10% منها. بلا ذلك تعمل المحاكاة دائمًا، وعندما تصل إلى الواقع تسقط. اختبار شبكة سيئة هو ما يبيّن هل الخوارزمية صحيحة.</p><div class="code "><div class="code-head"><span class="code-path">code/raft.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>class Bus:
+    """شبكة فيها تأخير وضياع للرسائل (لنختبر الحالات الصعبة)."""
+
+    def __init__(self, rng, drop=0.0, min_delay=0.02, max_delay=0.08):
+        self.rng = rng
+        self.drop = drop
+        self.min_delay = min_delay
+        self.max_delay = max_delay
+        self.queue = []
+        self.seq = 0
+        self.sent = 0
+        self.dropped = 0
+
+    def send(self, msg, now):
+        self.sent += 1
+        if self.rng.random() &lt; self.drop:
+            self.dropped += 1
+            return
+        delay = self.rng.uniform(self.min_delay, self.max_delay)
+        heapq.heappush(self.queue, (now + delay, self.seq, msg))
+        self.seq += 1</code></pre></div></div>
+    </section>
+
+    <section>
+      <h2>كيف تشغّله</h2>
+      <p>يشغّل الdemo خمس عقد في شبكة تضيّع 10% من الرسائل، وينتظر الانتخاب، ويرسل ثلاثة أوامر، ويطبع log كل عقدة، ثم يُسقط القائد ويراقب الانتخاب الجديد ويتحقق أن الlogs بقيت متطابقة.</p>
+      <div class="term"><div class="term-head">terminal</div><pre>cd projects/raft-consensus/code
+python3 demo.py</pre></div>
+      <h3 class="out-title">ما ستراه</h3>
+      <div class="term"><div class="term-head">output</div><pre>=== cluster من خمس عقد، و10% من الرسائل تضيع ===
+  [node0] بدأ انتخاب term=1
+  [node3] بدأ انتخاب term=1
+  [node4] بدأ انتخاب term=1
+  [node1] بدأ انتخاب term=1
+  [node0] بدأ انتخاب term=2
+  [node4] بدأ انتخاب term=2
+  [node0] أصبح قائدًا term=2
+
+القائد: node0 | term=2
+
+=== نرسل ثلاثة أوامر ===
+  [node0] أضاف command set x=1 في index 0
+  [node0] commit index=0 set x=1
+  [node1] commit index=0 set x=1
+  [node3] commit index=0 set x=1
+  [node4] commit index=0 set x=1
+  [node2] commit index=0 set x=1
+submit set x=1 -&gt; leader node0
+  [node0] أضاف command set y=2 في index 1
+  [node0] commit index=1 set y=2
+  [node4] commit index=1 set y=2
+  [node3] commit index=1 set y=2
+  [node1] commit index=1 set y=2
+  [node2] commit index=1 set y=2
+submit set y=2 -&gt; leader node0
+  [node0] أضاف command delete z في index 2
+  [node0] commit index=2 delete z
+  [node4] commit index=2 delete z
+  [node3] commit index=2 delete z
+submit delete z -&gt; leader node0
+
+log كل عقدة:
+  node0: term=2 log=['set x=1', 'set y=2', 'delete z'] commit=2
+  node1: term=2 log=['set x=1', 'set y=2', 'delete z'] commit=1
+  node2: term=2 log=['set x=1', 'set y=2', 'delete z'] commit=1
+  node3: term=2 log=['set x=1', 'set y=2', 'delete z'] commit=2
+  node4: term=2 log=['set x=1', 'set y=2', 'delete z'] commit=2
+
+الأوامر المطبقة عند كل عقدة: {0: ['set x=1', 'set y=2', 'delete z'], 1: ['set x=1', 'set y=2'], 2: ['set x=1', 'set y=2'], 3: ['set x=1', 'set y=2', 'delete z'], 4: ['set x=1', 'set y=2', 'delete z']}
+
+=== نُسقط القائد node0 ===
+  [node2] بدأ انتخاب term=3
+  [node2] أصبح قائدًا term=3
+القائد الجديد: node2 | term=3
+  [node2] أضاف command set w=3 في index 3
+  [node2] commit index=2 delete z
+  [node2] commit index=3 set w=3
+  [node3] commit index=3 set w=3
+  [node4] commit index=3 set w=3
+  [node1] commit index=2 delete z
+  [node1] commit index=3 set w=3
+
+log العقد الباقية:
+  node1: log=['set x=1', 'set y=2', 'delete z', 'set w=3'] commit=3
+  node2: log=['set x=1', 'set y=2', 'delete z', 'set w=3'] commit=3
+  node3: log=['set x=1', 'set y=2', 'delete z', 'set w=3'] commit=3
+  node4: log=['set x=1', 'set y=2', 'delete z', 'set w=3'] commit=3
+
+هل الlogs متطابقة؟ نعم
+الأوامر المطبقة النهائية: {1: ['set x=1', 'set y=2', 'delete z', 'set w=3'], 2: ['set x=1', 'set y=2', 'delete z', 'set w=3'], 3: ['set x=1', 'set y=2', 'delete z', 'set w=3'], 4: ['set x=1', 'set y=2', 'delete z', 'set w=3']}</pre></div>
+    </section>
+
+    <section>
+      <h2>ما ينهار في الواقع</h2>
+      <ul class="risks"><li>المحاكاة في process واحد: كل عقدة تشارك الذاكرة، وهذا ليس كشبكة حقيقية. في الواقع تحتاج serialization وحدودًا لحجم الرسائل.</li><li>لا persistence: في الواقع يجب كتابة الterm والlog على القرص قبل أن ترد العقدة، وإلا نسيت صوتها عند إعادة التشغيل.</li><li>لا snapshotting: الlog يكبر بلا حد. Raft الحقيقي يستخدم snapshots لتقصيره.</li><li>لا membership change: إضافة عقدة أو إزالتها في منتصف العمل لها قواعد خاصة، وهي من أصعب أجزاء Raft.</li></ul>
+    </section>
+
+    <section>
+      <h2>تمارين</h2>
+      <ol class="exercises"><li>اكتب اختبارًا يُسقط عقدتين (من خمس) وتأكد أن القائد لم يبقَ قادرًا على الcommit، لأن الأغلبية لم تبق.</li><li>أضف persistence: اكتب الterm وvoted_for في ملف، وقارن السلوك بعد restart.</li><li>أضف قياسًا: كم مرة يحدث انتخاب فاشل (split vote)، وكم يستغرق انتخاب قائد، مع نسب ضياع مختلفة (0%، 10%، 30%).</li></ol>
+    </section>
+
+    <section class="outro">
+      <h2>ما وصلت إليه</h2>
+      <p>الآن رأيت بعينك كيف تتفق خمس عقد، وكيف يُختار قائد جديد عند سقوط واحد، وكيف تعود الlogs متطابقة. هذه الخوارزمية التي تحمي بيانات etcd وConsul، مكتوبة في أقل من مئتي سطر.</p>
+    </section>
+
+    <section>
+      <h2>الكود الكامل</h2>
+      <p>الملفات كاملة هنا، وتعمل كما هي:</p>
+      <ul class="files"><li><a href="code/demo.py">code/demo.py</a><span>1552 بايت</span></li><li><a href="code/raft.py">code/raft.py</a><span>9735 بايت</span></li></ul>
+    </section>
+  </article>
+  <nav class="pager"><a class="prev" href="../sandbox-runner/index.html">→ مشغّل كود غير موثوق</a></nav>
+</main>
+<footer class="site-foot">
+  <p>من الصفر — مشاريع مفتوحة المصدر لفهم التقنية من الداخل. <a href="../../LICENSE">رخصة MIT</a>.</p>
+</footer>
+<a class="wa-float" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener" aria-label="تواصل معي على واتساب" title="لديك سؤال؟ أرسله لي على واتساب">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+</a>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

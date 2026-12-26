@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محرك بحث صغير — من الصفر</title>
+<meta name="description" content="inverted index وTF-IDF وبحث دقيق على عبارة كاملة.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%230f766e'/%3E%3Ctext%20x='16'%20y='23'%20font-size='20'%20text-anchor='middle'%20fill='%23fff'%20font-family='monospace'%3E/%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0f766e">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="brand" href="../../index.html"><span class="brand-mark">/</span> من الصفر</a>
+  <nav class="site-nav">
+    <a href="../../index.html#projects">المشاريع</a>
+    <a href="../../contribute.html">المساهمة</a>
+  </nav>
+</header>
+<main class="wrap">
+  <nav class="crumbs"><a href="../../index.html">الرئيسية</a><span>/</span><a href="../../index.html#projects">المشاريع</a><span>/</span><span>محرك بحث صغير</span></nav>
+  <article data-project="search-engine" data-level="intermediate">
+    <h1>محرك بحث صغير</h1>
+    <p class="subtitle-latin">Build a search engine</p>
+    <ul class="chips">
+      <li><span class="badge level-intermediate">متوسط</span></li>
+      <li class="chip">⏱ 4 ساعات</li>
+      <li class="chip">Python</li>
+      <li class="chip">يُبنى على <a href="../key-value-store/index.html">قاعدة بيانات مفتاح/قيمة</a></li>
+    </ul>
+    <div class="intro"><p>عندما تكتب كلمة في محرك بحث، هو لا يقرأ كل الوثائق في تلك اللحظة. وراء ذلك يوجد index: جدول يقلب العلاقة من الكلمة إلى الوثائق التي تحتويها. هذا الجدول هو ما يجعل البحث فوريًا حتى مع ملايين الوثائق.</p><p>في هذا المشروع نبني محرك بحث على ست وثائق: crawler يقرأ الملفات، وtokenizer ينقي الكلمات، وinverted index يسجل المواضع، وTF-IDF يعطي وزنًا لكل كلمة. ثم نضيف بحثًا دقيقًا على عبارة كاملة، وهو ما يجعل البحث مفيدًا فعلًا.</p><p>الجزء العربي هو ما يمنح هذا المشروع قيمته: التشكيل، والألف بأشكالها، والتاء المربوطة. إن لم تنقِّ النص، فستظهر الكلمة نفسها كأنها كلمتان مختلفتان.</p></div>
+
+    <section>
+      <h2>الخطة</h2>
+      <ol class="plan"><li>الفكرة: من الكلمة إلى الوثيقة</li><li>تنقية النص: normalization</li><li>tokenize: من نص إلى كلمات</li><li>crawl: نقرأ ونبني الindex</li><li>TF-IDF: ما معنى كلمة مهمة</li><li>بحث دقيق على عبارة</li></ol>
+    </section>
+
+    <section class="steps">
+      <h2>خطوة بخطوة</h2>
+      <div class="step"><h3><span class="num">1</span>الفكرة: من الكلمة إلى الوثيقة</h3><p>بدل جدول فيه وثيقة ← كلمات، نقلب الاتجاه: كلمة ← وثائق ومواضع. هذا الجدول يسمى inverted index، وهو قلب أي محرك بحث. المواضع ضرورية لأنها تخبرنا هل الكلمات متتابعة أم لا.</p></div><div class="step"><h3><span class="num">2</span>تنقية النص: normalization</h3><p>قبل أن نعتبر الكلمة، نوحّد شكلها: نحذف التشكيل والتطويل، ونوحّد أ وإ وآ إلى ا، وى إلى ي، وة إلى ه، ثم نحوّل كل شيء إلى حروف صغيرة. هذه الخطوة تجعل «قاعدة» و«قاعدَة» و«قاعده» كلمة واحدة.</p><div class="code "><div class="code-head"><span class="code-path">code/engine.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>def normalize(text: str) -&gt; str:
+    text = DIACRITICS.sub("", text)          # نحذف التشكيل والتطويل
+    text = re.sub("[أإآ]", "ا", text)         # نوحّد الألف
+    text = text.replace("ى", "ي").replace("ة", "ه")
+    return text.lower()</code></pre></div></div><div class="step"><h3><span class="num">3</span>tokenize: من نص إلى كلمات</h3><p>نقسم النص إلى كلمات بالحروف العربية واللاتينية والأرقام، ونحذف الكلمات القصيرة جدًا والstopwords (من، في، على، التي…) لأنها لا تميّز وثيقة عن أخرى. الناتج هو ما يدخل الindex.</p><div class="code "><div class="code-head"><span class="code-path">code/engine.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>STOPWORDS = {
+    "من", "في", "على", "الى", "إلى", "عن", "مع", "هذا", "هذه", "هو", "هي",
+    "كان", "كانت", "الذي", "التي", "و", "ف", "ب", "ل", "ك", "ما", "لا",
+    "the", "a", "an", "of", "to", "and", "is", "in", "it",
+}
+
+
+def normalize(text: str) -&gt; str:
+    text = DIACRITICS.sub("", text)          # نحذف التشكيل والتطويل
+    text = re.sub("[أإآ]", "ا", text)         # نوحّد الألف
+    text = text.replace("ى", "ي").replace("ة", "ه")
+    return text.lower()
+
+
+def tokenize(text: str):
+    return [w for w in WORD.findall(normalize(text)) if len(w) &gt; 1 and w not in STOPWORDS]</code></pre></div></div><div class="step"><h3><span class="num">4</span>crawl: نقرأ ونبني الindex</h3><p>نقرأ كل ملف .txt في المجلد، ونسجل كل كلمة مع موضعها في النص. بعد ذلك يصبح كل استعلام مجرد lookup في هذا الجدول، بلا إعادة قراءة الملفات.</p><div class="code "><div class="code-head"><span class="code-path">code/engine.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def crawl(self):
+        """نقرأ كل ملف .txt، ونسجل الكلمات مع مواضعها."""
+        for name in sorted(os.listdir(self.docs_dir)):
+            if not name.endswith(".txt"):
+                continue
+            doc_id = name[:-4]
+            with open(os.path.join(self.docs_dir, name), encoding="utf-8") as f:
+                text = f.read()
+            tokens = tokenize(text)
+            self.docs[doc_id] = {"title": doc_id, "text": text, "length": len(tokens)}
+            for position, term in enumerate(tokens):
+                self.index.setdefault(term, {}).setdefault(doc_id, []).append(position)
+        print(f"[crawl] {len(self.docs)} وثيقة، {len(self.index)} كلمة مختلفة")</code></pre></div></div><div class="step"><h3><span class="num">5</span>TF-IDF: ما معنى كلمة مهمة</h3><p>TF هو تكرار الكلمة في الوثيقة (مقسومًا على طولها حتى لا تفوز الوثائق الطويلة دائمًا)، وIDF هو مدى ندرة الكلمة في المجموعة كلها. كلمة موجودة في كل الوثائق لا تميّز شيئًا، فوزنها قريب من الصفر. حاصل ضربهما يعطي الكلمة التي تفرّق الوثيقة عن غيرها.</p><div class="code "><div class="code-head"><span class="code-path">code/engine.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def score(self, term: str, doc_id: str) -&gt; float:
+        positions = self.index.get(term, {}).get(doc_id)
+        if not positions:
+            return 0.0
+        tf = len(positions) / self.docs[doc_id]["length"]   # TF مطبع بالطول
+        return tf * self.idf(term)</code></pre></div></div><div class="step"><h3><span class="num">6</span>بحث دقيق على عبارة</h3><p>إذا سألت عن «قاعدة البيانات» فأنت تريد الوثائق التي فيها الكلمتان متتاليتان، لا كل واحدة وحدهما. نبدأ بالوثائق التي فيها الكلمة الأولى، ثم نتحقق أن الثانية تأتي في الموضع التالي. هذه فكرة phrase search في كل محرك بحث.</p><div class="code "><div class="code-head"><span class="code-path">code/engine.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def phrase(self, phrase: str):
+        """بحث دقيق: يجب أن تكون الكلمات متتابعة بالترتيب نفسه."""
+        terms = tokenize(phrase)
+        if len(terms) &lt; 2:
+            return self.search(phrase)
+        candidates = set(self.index.get(terms[0], {}))
+        for term in terms[1:]:
+            candidates &amp;= set(self.index.get(term, {}))
+        hits = []
+        for doc_id in candidates:
+            starts = self.index[terms[0]][doc_id]
+            for start in starts:
+                if all(start + offset in self.index[t].get(doc_id, [])
+                       for offset, t in enumerate(terms)):
+                    hits.append(doc_id)
+                    break
+        return [(doc_id, self.score(terms[0], doc_id)) for doc_id in hits]</code></pre></div></div>
+    </section>
+
+    <section>
+      <h2>كيف تشغّله</h2>
+      <p>يبني الdemo الindex على ست وثائق، ثم يجرّب خمسة استعلامات: اثنان بالعربية، واثنان بالإنجليزية، وواحد بلا نتيجة. ترى الترتيب والscore ومقتطفًا من الوثيقة، وفي النهاية بحثًا دقيقًا على عبارة.</p>
+      <div class="term"><div class="term-head">terminal</div><pre>cd projects/search-engine/code
+python3 demo.py</pre></div>
+      <h3 class="out-title">ما ستراه</h3>
+      <div class="term"><div class="term-head">output</div><pre>[crawl] 6 وثيقة، 195 كلمة مختلفة
+
+=== "كيف يعمل websocket" ===
+1. websocket  score=0.0963
+   يبدأ WebSocket بـhandshake عبر HTTP: يرسل العميل Sec-WebSocket-Key، ويعيد الخادم Sec-WebSo...
+
+=== "hash commit objects" ===
+1. git        score=0.2101
+   ...ن git كل شيء كـobjects مسمّاة بالhash: blob للملفات، وtree للمجلدات، وcommit للتاريخ. اسم ...
+
+=== "append only log crash" ===
+1. database   score=0.1937
+   ...لبيانات في ملفات منظمة. الlog append-only يكتب كل عملية في النهاية، وهذا يجعل الكتابة سريع...
+2. consensus  score=0.0278
+   Raft خوارزمية إجماع: تختار العقد قائدًا leader بالتصويت، ويستقبل القائد الأوامر ويعيد إرسا...
+
+=== "الإجماع القائد majority" ===
+1. consensus  score=0.1249
+   Raft خوارزمية إجماع: تختار العقد قائدًا leader بالتصويت، ويستقبل القائد الأوامر ويعيد إرسا...
+
+=== "بيتزا بالاناناس" ===
+لا توجد نتائج
+
+=== phrase: "Sec-WebSocket-Key" ===
+[('websocket', 0.06418521003946454)]
+
+=== phrase: "قاعدة البيانات" ===
+[('database', 0.04401271545563283)]</pre></div>
+    </section>
+
+    <section>
+      <h2>ما ينهار في الواقع</h2>
+      <ul class="risks"><li>الindex يُبنى من جديد عند كل تشغيل: في الواقع يُخزَّن ويُحدَّث فقط عند إضافة وثائق.</li><li>لا يوجد stemming: «الكتابة» و«يكتب» يبقيان مختلفين. الحل الحقيقي هو stemming أو lemmatization، وهذا معقد بالعربية.</li><li>لا ترتيب حسب الشعبية أو الجودة: TF-IDF يوزن الكلمات لا الوثيقة. محرك بحث حقيقي يضيف إشارات أخرى (روابط، نقرات، حداثة).</li><li>الذاكرة: كل المواضع تُحفظ في RAM. مع مليون وثيقة تحتاج index على القرص.</li></ul>
+    </section>
+
+    <section>
+      <h2>تمارين</h2>
+      <ol class="exercises"><li>أضف stemming عربيًا بسيطًا: احذف «ال» من البداية و«ات» أو «ين» من النهاية، وقارن النتائج قبل وبعد.</li><li>أضف بحثًا بكلمتين حيث تكفي واحدة (OR)، وقارن الترتيب مع AND.</li><li>خزّن الindex في ملف JSON بعد الcrawl واقرأه عند الاستعلام، وقس الفرق في الوقت.</li></ol>
+    </section>
+
+    <section class="outro">
+      <h2>ما وصلت إليه</h2>
+      <p>الآن لديك محرك بحث يقلب في عشرات الوثائق فورًا، ويفرّق بين «قاعدة» و«قاعدَة». جرّب إضافة وثائقك: ملاحظاتك أو مقالاتك، ولاحظ هل يبقى الترتيب معقولًا.</p>
+    </section>
+
+    <section>
+      <h2>الكود الكامل</h2>
+      <p>الملفات كاملة هنا، وتعمل كما هي:</p>
+      <ul class="files"><li><a href="code/demo.py">code/demo.py</a><span>948 بايت</span></li><li><a href="code/engine.py">code/engine.py</a><span>4197 بايت</span></li><li><a href="code/docs/consensus.txt">code/docs/consensus.txt</a><span>426 بايت</span></li><li><a href="code/docs/database.txt">code/docs/database.txt</a><span>383 بايت</span></li><li><a href="code/docs/git.txt">code/docs/git.txt</a><span>385 بايت</span></li><li><a href="code/docs/http.txt">code/docs/http.txt</a><span>415 بايت</span></li><li><a href="code/docs/search.txt">code/docs/search.txt</a><span>376 بايت</span></li><li><a href="code/docs/websocket.txt">code/docs/websocket.txt</a><span>456 بايت</span></li></ul>
+    </section>
+  </article>
+  <nav class="pager"><a class="prev" href="../job-queue/index.html">→ طابور مهام بـworkers</a><a class="next" href="../mini-git/index.html">git مصغّر ←</a></nav>
+</main>
+<footer class="site-foot">
+  <p>من الصفر — مشاريع مفتوحة المصدر لفهم التقنية من الداخل. <a href="../../LICENSE">رخصة MIT</a>.</p>
+</footer>
+<a class="wa-float" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener" aria-label="تواصل معي على واتساب" title="لديك سؤال؟ أرسله لي على واتساب">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+</a>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

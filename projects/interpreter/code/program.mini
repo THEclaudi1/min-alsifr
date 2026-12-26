@@ -1,0 +1,35 @@
+# برنامج مكتوب باللغة الصغيرة خاصتنا
+let greet = "سلام";
+print(greet + " من لغتي");
+
+fn fact(n) {
+  if (n <= 1) { return 1; }
+  return n * fact(n - 1);
+}
+print("6! =", fact(6));
+
+fn makeCounter() {
+  let count = 0;
+  fn inc() {
+    count = count + 1;
+    return count;
+  }
+  return inc;
+}
+let c = makeCounter();
+print("counter:", c(), c(), c());
+
+let i = 0;
+let sum = 0;
+while (i < 5) {
+  sum = sum + i;
+  i = i + 1;
+}
+print("sum 0..4 =", sum);
+
+fn fib(n) {
+  if (n < 2) { return n; }
+  return fib(n - 1) + fib(n - 2);
+}
+print("fib(15) =", fib(15));
+print("النتيجة النهائية:", (2 + 3) * 4 % 7);
