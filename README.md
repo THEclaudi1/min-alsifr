@@ -4,6 +4,8 @@
 
 الموقع: **https://marouane-benikkou.github.io/min-alsifr/**
 
+المستودع: https://github.com/marouane-benikkou/min-alsifr — بقلم **مروان بن يكو** (MAROUANE BENIKKOU).
+
 كل مشروع يبدأ من فكرة بسيطة (بايتات، ملف، socket) ويصل إلى نظام كبير يعمل: خادم HTTP، قاعدة بيانات، محرك بحث، git، لغة برمجة، وحتى خوارزمية إجماع Raft. بلا frameworks تتولى الخدمة عنك، وبلا سحر.
 
 ## لمن هذا المستودع

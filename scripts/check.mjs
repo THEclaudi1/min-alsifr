@@ -18,6 +18,16 @@ const notes = [];
 
 const esc = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+// نفس معالجة الاتجاه التي يستخدمها المولّد: مسافة بين العربية واللاتينية، ثم عزل المصطلح اللاتيني.
+const fixBidi = (value) =>
+  String(value)
+    .replace(/([\u0621-\u064A])([A-Za-z])/g, "$1 $2")
+    .replace(/([A-Za-z])([\u0621-\u064A])/g, "$1 $2")
+    .replace(/(?<![\u0621-\u064A])ال ([A-Za-z])/g, "الـ $1")
+    .replace(/[A-Za-z][A-Za-z0-9_./:#@+\-]*[A-Za-z0-9_]|[A-Za-z]/g, (match) => "\u2068" + match + "\u2069");
+
+const prose = (value) => esc(fixBidi(value));
+
 function fail(message) {
   errors.push(message);
 }
@@ -84,7 +94,7 @@ for (const project of projects) {
   const html = readFileSync(page, "utf8");
   if (!html.includes(`data-project="${project.slug}"`)) fail(`${project.slug}: الصفحة لا تحتوي data-project`);
   if (!html.includes(`data-level="${project.level_slug}"`)) fail(`${project.slug}: الصفحة لا تحتوي data-level="${project.level_slug}"`);
-  if (!html.includes(esc(project.title))) fail(`${project.slug}: العنوان مختلف عن index.json`);
+  if (!html.includes(prose(project.title))) fail(`${project.slug}: العنوان مختلف عن index.json`);
   const steps = (html.match(/class="step"/g) || []).length;
   if (steps < 3) fail(`${project.slug}: ${steps} خطوات فقط، والمطلوب 3 على الأقل`);
   const outputs = (html.match(/class="term"/g) || []).length;
@@ -104,11 +114,11 @@ for (const project of projects) {
 // ---------- 4. جدول الصفحة الرئيسية ----------
 const rowFor = (project) =>
   `<tr data-slug="${project.slug}" data-level="${project.level_slug}">` +
-  `<td class="c-title"><a href="projects/${project.slug}/index.html">${esc(project.title)}</a>` +
+  `<td class="c-title"><a href="projects/${project.slug}/index.html">${prose(project.title)}</a>` +
   `<span class="c-en">${esc(project.en)}</span></td>` +
   `<td class="c-level"><span class="badge level-${project.level_slug}">${esc(project.level)}</span></td>` +
-  `<td class="c-what">${esc(project.summary)}</td>` +
-  `<td class="c-time">${esc(project.time)}</td></tr>`;
+  `<td class="c-what">${prose(project.summary)}</td>` +
+  `<td class="c-time">${prose(project.time)}</td></tr>`;
 
 const homePath = join(ROOT, "index.html");
 if (!existsSync(homePath)) {

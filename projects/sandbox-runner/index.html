@@ -15,6 +15,7 @@
   <nav class="site-nav">
     <a href="../../index.html#projects">المشاريع</a>
     <a href="../../contribute.html">المساهمة</a>
+    <a class="nav-gh" href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener" aria-label="المستودع على GitHub">GitHub</a>
   </nav>
 </header>
 <main class="wrap">
@@ -25,19 +26,19 @@
     <ul class="chips">
       <li><span class="badge level-advanced">متقدم</span></li>
       <li class="chip">⏱ 3 ساعات</li>
-      <li class="chip">Python</li>
+      <li class="chip">⁨Python⁩</li>
       
     </ul>
-    <div class="intro"><p>عندما تشغّل كودًا كتبه شخص آخر فلا ضمانة عندك: قد يكتب boucle لا نهائية، أو يملأ الذاكرة، أو يولّد آلاف العمليات. إن لم تضع حدودًا فسيسقط الخادم كله.</p><p>في هذا المشروع نبني مشغّلًا يأخذ كودًا، ويشغّله في مجلد مؤقت، بحدود من النظام (rlimits) على الCPU والذاكرة وحجم الملفات وعدد العمليات، مع timeout وenv نظيف. ثم يعيد حكمًا واضحًا: نجح، أو قُتل، أو انتهى وقته.</p><p>هذه الفكرة نفسها تعمل في مواقع التمارين وفي CI، لكنها تضيف namespaces وcontainers. هنا نفهم الطبقة الأولى، وما يمكن فعله بالضبط بلا root.</p></div>
+    <div class="intro"><p>عندما تشغّل كودًا كتبه شخص آخر فلا ضمانة عندك: قد يكتب ⁨boucle⁩ لا نهائية، أو يملأ الذاكرة، أو يولّد آلاف العمليات. إن لم تضع حدودًا فسيسقط الخادم كله.</p><p>في هذا المشروع نبني مشغّلًا يأخذ كودًا، ويشغّله في مجلد مؤقت، بحدود من النظام (⁨rlimits⁩) على الـ ⁨CPU⁩ والذاكرة وحجم الملفات وعدد العمليات، مع ⁨timeout⁩ و ⁨env⁩ نظيف. ثم يعيد حكمًا واضحًا: نجح، أو قُتل، أو انتهى وقته.</p><p>هذه الفكرة نفسها تعمل في مواقع التمارين وفي ⁨CI⁩، لكنها تضيف ⁨namespaces⁩ و ⁨containers⁩. هنا نفهم الطبقة الأولى، وما يمكن فعله بالضبط بلا ⁨root⁩.</p></div>
 
     <section>
       <h2>الخطة</h2>
-      <ol class="plan"><li>ثلاثة أنواع من الحماية</li><li>rlimit: النظام هو من يوقف</li><li>لماذا يُحسب عدد العمليات على المستخدم</li><li>التشغيل: subprocess مع timeout</li><li>قراءة النتيجة: returncode يتكلم</li></ol>
+      <ol class="plan"><li>ثلاثة أنواع من الحماية</li><li>⁨rlimit⁩: النظام هو من يوقف</li><li>لماذا يُحسب عدد العمليات على المستخدم</li><li>التشغيل: ⁨subprocess⁩ مع ⁨timeout⁩</li><li>قراءة النتيجة: ⁨returncode⁩ يتكلم</li></ol>
     </section>
 
     <section class="steps">
       <h2>خطوة بخطوة</h2>
-      <div class="step"><h3><span class="num">1</span>ثلاثة أنواع من الحماية</h3><p>حدود الموارد (rlimit): كم من الCPU، وكم من الذاكرة، وكم من الملف. الوقت: timeout حتى لا ينتظر إلى الأبد. العزل: مجلد مؤقت، وenv فارغ، وبلا شبكة. كل واحدة تحمي من نوع مختلف من المشاكل.</p></div><div class="step"><h3><span class="num">2</span>rlimit: النظام هو من يوقف</h3><p>setrlimit يقول للنظام: هذه العملية لا تتجاوز هذا الحد. عند تجاوز الCPU يرسل لها SIGXCPU، وعند تجاوز الذاكرة تفشل malloc. هذا أفضل من أي فحص في الكود، لأنه يُنفَّذ من خارج الكود.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>def make_limits(cpu_seconds: int, memory_bytes: int, processes: int):
+      <div class="step"><h3><span class="num">1</span>ثلاثة أنواع من الحماية</h3><p>حدود الموارد (⁨rlimit⁩): كم من الـ ⁨CPU⁩، وكم من الذاكرة، وكم من الملف. الوقت: ⁨timeout⁩ حتى لا ينتظر إلى الأبد. العزل: مجلد مؤقت، و ⁨env⁩ فارغ، وبلا شبكة. كل واحدة تحمي من نوع مختلف من المشاكل.</p></div><div class="step"><h3><span class="num">2</span>⁨rlimit⁩: النظام هو من يوقف</h3><p>⁨setrlimit⁩ يقول للنظام: هذه العملية لا تتجاوز هذا الحد. عند تجاوز الـ ⁨CPU⁩ يرسل لها ⁨SIGXCPU⁩، وعند تجاوز الذاكرة تفشل ⁨malloc⁩. هذا أفضل من أي فحص في الكود، لأنه يُنفَّذ من خارج الكود.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">def make_limits(cpu_seconds: int, memory_bytes: int, processes: int):
     def apply():
         os.setsid()                                   # مجموعة خاصة حتى نستطيع قتل كل شيء
         resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds + 1))
@@ -45,7 +46,7 @@
         resource.setrlimit(resource.RLIMIT_FSIZE, (2 * MB, 2 * MB))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
         resource.setrlimit(resource.RLIMIT_NPROC, (processes, processes))
-    return apply</code></pre></div></div><div class="step"><h3><span class="num">3</span>لماذا يُحسب عدد العمليات على المستخدم</h3><p>RLIMIT_NPROC ليس على العملية بل على المستخدم كله. لو وضعت رقمًا صغيرًا فقد تمنع نفسك من fork. لذلك نحسب عدد عمليات المستخدم الآن ونضيف هامشًا صغيرًا. هذا من التفاصيل التي تفرّق بين كود يعمل وكود ينهار.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>def current_processes() -&gt; int:
+    return apply</code></pre></div></div><div class="step"><h3><span class="num">3</span>لماذا يُحسب عدد العمليات على المستخدم</h3><p>⁨RLIMIT_NPROC⁩ ليس على العملية بل على المستخدم كله. لو وضعت رقمًا صغيرًا فقد تمنع نفسك من ⁨fork⁩. لذلك نحسب عدد عمليات المستخدم الآن ونضيف هامشًا صغيرًا. هذا من التفاصيل التي تفرّق بين كود يعمل وكود ينهار.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">def current_processes() -&gt; int:
     """كم من process عند المستخدم نفسه الآن (RLIMIT_NPROC يُحسب على المستخدم)."""
     uid = os.getuid()
     count = 0
@@ -61,7 +62,7 @@
                         break
         except (FileNotFoundError, PermissionError):
             continue
-    return count</code></pre></div></div><div class="step"><h3><span class="num">4</span>التشغيل: subprocess مع timeout</h3><p>نكتب الكود في مجلد مؤقت، ونشغّله في process جديد، ونعطيه فقط PATH وHOME الخاص بالمجلد المؤقت. setsid تضع العملية في مجموعة خاصة، وهذا ما يجعلك قادرًا على قتل كل شيء حتى لو ولّد عمليات. وtimeout يقتل العملية عند تجاوز الوقت.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>def run_untrusted(code: str, timeout=3.0, cpu_seconds=1, memory_mb=128, max_output=2000):
+    return count</code></pre></div></div><div class="step"><h3><span class="num">4</span>التشغيل: ⁨subprocess⁩ مع ⁨timeout⁩</h3><p>نكتب الكود في مجلد مؤقت، ونشغّله في ⁨process⁩ جديد، ونعطيه فقط ⁨PATH⁩ و ⁨HOME⁩ الخاص بالمجلد المؤقت. ⁨setsid⁩ تضع العملية في مجموعة خاصة، وهذا ما يجعلك قادرًا على قتل كل شيء حتى لو ولّد عمليات. و ⁨timeout⁩ يقتل العملية عند تجاوز الوقت.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">def run_untrusted(code: str, timeout=3.0, cpu_seconds=1, memory_mb=128, max_output=2000):
     workdir = tempfile.mkdtemp(prefix="sandbox-")
     script = os.path.join(workdir, "main.py")
     with open(script, "w", encoding="utf-8") as f:
@@ -88,7 +89,7 @@
             verdict = f"فشل (exit {proc.returncode})"
         return {"verdict": verdict, "exit": proc.returncode, "stdout": stdout,
                 "stderr": stderr, "seconds": duration, "workdir": workdir}
-    except subprocess.TimeoutExpired as exc:</code></pre></div></div><div class="step"><h3><span class="num">5</span>قراءة النتيجة: returncode يتكلم</h3><p>returncode = 0 يعني نجاحًا. القيمة السالبة تعني قُتل بإشارة (24 = SIGXCPU، 9 = SIGKILL). القيمة الموجبة تعني أن الكود عاد بخطأ. ونقصّ الoutput حتى لا يغرقك أحدهم بمئة ميغابايت من الطباعة.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>        if proc.returncode == 0:
+    except subprocess.TimeoutExpired as exc:</code></pre></div></div><div class="step"><h3><span class="num">5</span>قراءة النتيجة: ⁨returncode⁩ يتكلم</h3><p>⁨returncode⁩ = 0 يعني نجاحًا. القيمة السالبة تعني قُتل بإشارة (24 = ⁨SIGXCPU⁩، 9 = ⁨SIGKILL⁩). القيمة الموجبة تعني أن الكود عاد بخطأ. ونقصّ الـ ⁨output⁩ حتى لا يغرقك أحدهم بمئة ميغابايت من الطباعة.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">        if proc.returncode == 0:
             verdict = "نجح"
         elif proc.returncode &lt; 0:
             verdict = f"قُتل بالإشارة {-proc.returncode} ({signal.Signals(-proc.returncode).name})"
@@ -98,7 +99,7 @@
 
     <section>
       <h2>كيف تشغّله</h2>
-      <p>يشغّل الdemo أربع حالات: كودًا سليمًا، وboucle لا نهائية (تُقتل بـSIGXCPU)، وكودًا يملأ الذاكرة (MemoryError)، وfork bomb (يتوقف عند أول عملية). كل حالة تعرض الحكم والوقت وآخر سطر من الخطأ.</p>
+      <p>يشغّل الـ ⁨demo⁩ أربع حالات: كودًا سليمًا، و ⁨boucle⁩ لا نهائية (تُقتل بـ ⁨SIGXCPU⁩)، وكودًا يملأ الذاكرة (⁨MemoryError⁩)، و ⁨fork⁩ ⁨bomb⁩ (يتوقف عند أول عملية). كل حالة تعرض الحكم والوقت وآخر سطر من الخطأ.</p>
       <div class="term"><div class="term-head">terminal</div><pre>cd projects/sandbox-runner/code
 python3 demo.py</pre></div>
       <h3 class="out-title">ما ستراه</h3>
@@ -107,7 +108,7 @@ python3 demo.py</pre></div>
 stdout: sum of squares: 285
 
 === boucle لا نهائية ===
-الحكم: قُتل بالإشارة 24 (SIGXCPU) | الوقت: 1.00s
+الحكم: قُتل بالإشارة 24 (SIGXCPU) | الوقت: 1.01s
 
 === ذاكرة كبيرة ===
 الحكم: فشل (exit 1) | الوقت: 0.03s
@@ -123,17 +124,17 @@ stdout: أحاول توليد عمليات...
 
     <section>
       <h2>ما ينهار في الواقع</h2>
-      <ul class="risks"><li>هذا ليس container: الكود ما زال يرى ملفات النظام ويمكنه فتح الشبكة. العزل الحقيقي يحتاج namespaces وcgroups، وهذا يحتاج صلاحيات.</li><li>المستخدم هو المستخدم نفسه: لو وجد ثغرة في النظام فقد يمس ملفاتك. في الواقع تحتاج مستخدمًا آخر أو container أو VM.</li><li>RLIMIT_AS تحمي من التخصيص لا من كل شيء: بعض المكتبات تحجز ذاكرة بطرق لا تُحتسب.</li><li>الtimeout يقتل العملية الرئيسية فقط، وقد تبقى عمليات أخرى. تحتاج قتل المجموعة كاملة (killpg) والتأكد.</li></ul>
+      <ul class="risks"><li>هذا ليس ⁨container⁩: الكود ما زال يرى ملفات النظام ويمكنه فتح الشبكة. العزل الحقيقي يحتاج ⁨namespaces⁩ و ⁨cgroups⁩، وهذا يحتاج صلاحيات.</li><li>المستخدم هو المستخدم نفسه: لو وجد ثغرة في النظام فقد يمس ملفاتك. في الواقع تحتاج مستخدمًا آخر أو ⁨container⁩ أو ⁨VM⁩.</li><li>⁨RLIMIT_AS⁩ تحمي من التخصيص لا من كل شيء: بعض المكتبات تحجز ذاكرة بطرق لا تُحتسب.</li><li>الـ ⁨timeout⁩ يقتل العملية الرئيسية فقط، وقد تبقى عمليات أخرى. تحتاج قتل المجموعة كاملة (⁨killpg⁩) والتأكد.</li></ul>
     </section>
 
     <section>
       <h2>تمارين</h2>
-      <ol class="exercises"><li>أضف حماية للشبكة: شغّل الكود بلا قدرة على فتح اتصال (بمنع socket في الكود، أو بـnamespace إن كانت لديك الصلاحية).</li><li>حدّد عدد الملفات التي يمكن إنشاؤها في المجلد، وامسح كل شيء بعد التشغيل حتى لو فشل.</li><li>أضف قياسًا للوقت والذاكرة المستخدمة فعليًا (resource.getrusage) واطبعه مع النتيجة.</li></ol>
+      <ol class="exercises"><li>أضف حماية للشبكة: شغّل الكود بلا قدرة على فتح اتصال (بمنع ⁨socket⁩ في الكود، أو بـ ⁨namespace⁩ إن كانت لديك الصلاحية).</li><li>حدّد عدد الملفات التي يمكن إنشاؤها في المجلد، وامسح كل شيء بعد التشغيل حتى لو فشل.</li><li>أضف قياسًا للوقت والذاكرة المستخدمة فعليًا (⁨resource.getrusage⁩) واطبعه مع النتيجة.</li></ol>
     </section>
 
     <section class="outro">
       <h2>ما وصلت إليه</h2>
-      <p>الآن لديك مشغّل يحمي الخادم من كود الآخرين: boucle تُقتل، وذاكرة تُحجز، وfork bomb يتوقف. هذه الطبقة الأولى التي تعمل في كل موقع يشغّل كودًا، من منصات التمارين حتى CI.</p>
+      <p>الآن لديك مشغّل يحمي الخادم من كود الآخرين: ⁨boucle⁩ تُقتل، وذاكرة تُحجز، و ⁨fork⁩ ⁨bomb⁩ يتوقف. هذه الطبقة الأولى التي تعمل في كل موقع يشغّل كودًا، من منصات التمارين حتى ⁨CI⁩.</p>
     </section>
 
     <section>
@@ -146,6 +147,7 @@ stdout: أحاول توليد عمليات...
 </main>
 <footer class="site-foot">
   <p>من الصفر — مشاريع مفتوحة المصدر لفهم التقنية من الداخل. <a href="../../LICENSE">رخصة MIT</a>.</p>
+  <p class="foot-author">بقلم <a href="https://github.com/marouane-benikkou" target="_blank" rel="noopener">مروان بن يكو</a> <span class="latin">MAROUANE BENIKKOU</span> · <a href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener">المستودع على GitHub</a> · <a href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener">⭐ Star</a></p>
 </footer>
 <a class="wa-float" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener" aria-label="تواصل معي على واتساب" title="لديك سؤال؟ أرسله لي على واتساب">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>

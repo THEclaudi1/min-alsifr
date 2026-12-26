@@ -15,6 +15,7 @@
   <nav class="site-nav">
     <a href="../../index.html#projects">المشاريع</a>
     <a href="../../contribute.html">المساهمة</a>
+    <a class="nav-gh" href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener" aria-label="المستودع على GitHub">GitHub</a>
   </nav>
 </header>
 <main class="wrap">
@@ -25,19 +26,19 @@
     <ul class="chips">
       <li><span class="badge level-beginner">مبتدئ</span></li>
       <li class="chip">⏱ ساعتان</li>
-      <li class="chip">Python</li>
+      <li class="chip">⁨Python⁩</li>
       
     </ul>
-    <div class="intro"><p>Redis وLevelDB وكل قاعدة بيانات تسمع عنها تبدأ من فكرة واحدة: معرفة كيف تُحفظ بايتات على القرص ثم تُستعاد. الفرق بينها في التفاصيل: كيف تكتب، وكيف تقرأ، وماذا يحدث عند انقطاع الكهرباء في المنتصف.</p><p>في هذا المشروع سنبني تخزينًا مفتاح/قيمة يكتب كل عملية في سطر JSON في نهاية ملف (append-only log)، ويحتفظ بالحالة في الذاكرة. عند إعادة التشغيل يعيد قراءة الlog من البداية ويعود إلى الحالة نفسها بالضبط.</p><p>هذه هي الفكرة التي تمنع قواعد البيانات من فقدان البيانات: لا نعدّل الملف في مكانه، بل نضيف في آخره فقط. الكتابة في النهاية رخيصة وآمنة وسهلة الاسترجاع.</p></div>
+    <div class="intro"><p>⁨Redis⁩ و ⁨LevelDB⁩ وكل قاعدة بيانات تسمع عنها تبدأ من فكرة واحدة: معرفة كيف تُحفظ بايتات على القرص ثم تُستعاد. الفرق بينها في التفاصيل: كيف تكتب، وكيف تقرأ، وماذا يحدث عند انقطاع الكهرباء في المنتصف.</p><p>في هذا المشروع سنبني تخزينًا مفتاح/قيمة يكتب كل عملية في سطر ⁨JSON⁩ في نهاية ملف (⁨append-only⁩ ⁨log⁩)، ويحتفظ بالحالة في الذاكرة. عند إعادة التشغيل يعيد قراءة الـ ⁨log⁩ من البداية ويعود إلى الحالة نفسها بالضبط.</p><p>هذه هي الفكرة التي تمنع قواعد البيانات من فقدان البيانات: لا نعدّل الملف في مكانه، بل نضيف في آخره فقط. الكتابة في النهاية رخيصة وآمنة وسهلة الاسترجاع.</p></div>
 
     <section>
       <h2>الخطة</h2>
-      <ol class="plan"><li>لماذا append-only</li><li>الحالة في الذاكرة، والlog على القرص</li><li>الكتابة: append ثم fsync</li><li>العمليات: set وget وdelete</li><li>المشكلة: الملف يكبر بلا حدود</li></ol>
+      <ol class="plan"><li>لماذا ⁨append-only⁩</li><li>الحالة في الذاكرة، وال ⁨log⁩ على القرص</li><li>الكتابة: ⁨append⁩ ثم ⁨fsync⁩</li><li>العمليات: ⁨set⁩ و ⁨get⁩ و ⁨delete⁩</li><li>المشكلة: الملف يكبر بلا حدود</li></ol>
     </section>
 
     <section class="steps">
       <h2>خطوة بخطوة</h2>
-      <div class="step"><h3><span class="num">1</span>لماذا append-only</h3><p>لو كتبت في منتصف الملف وانقطعت الكهرباء في المنتصف، بقي الملف تالفًا. أما إذا كنت تضيف في النهاية فقط، فأسوأ حالة هي سطر أخير ناقص، وهذا يُصلح بسهولة. هذا القرار الصغير يغيّر كل ما بعده.</p></div><div class="step"><h3><span class="num">2</span>الحالة في الذاكرة، والlog على القرص</h3><p>القراءة من القرص بطيئة، لذلك نحتفظ بكل شيء في dict داخل الذاكرة، ونستخدم الملف فقط حتى لا نفقد البيانات. عند التشغيل نعيد قراءة الملف سطرًا سطرًا ونطبّق كل عملية: هذا هو replay.</p><div class="code "><div class="code-head"><span class="code-path">code/store.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def _replay(self):
+      <div class="step"><h3><span class="num">1</span>لماذا ⁨append-only⁩</h3><p>لو كتبت في منتصف الملف وانقطعت الكهرباء في المنتصف، بقي الملف تالفًا. أما إذا كنت تضيف في النهاية فقط، فأسوأ حالة هي سطر أخير ناقص، وهذا يُصلح بسهولة. هذا القرار الصغير يغيّر كل ما بعده.</p></div><div class="step"><h3><span class="num">2</span>الحالة في الذاكرة، وال ⁨log⁩ على القرص</h3><p>القراءة من القرص بطيئة، لذلك نحتفظ بكل شيء في ⁨dict⁩ داخل الذاكرة، ونستخدم الملف فقط حتى لا نفقد البيانات. عند التشغيل نعيد قراءة الملف سطرًا سطرًا ونطبّق كل عملية: هذا هو ⁨replay⁩.</p><div class="code "><div class="code-head"><span class="code-path">code/store.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    def _replay(self):
         """عند التشغيل نعيد قراءة الlog لنعود إلى الحالة نفسها."""
         if not os.path.exists(self.path):
             return
@@ -51,12 +52,12 @@
                 if rec["op"] == "set":
                     self.data[rec["key"]] = rec["value"]
                 elif rec["op"] == "del":
-                    self.data.pop(rec["key"], None)</code></pre></div></div><div class="step"><h3><span class="num">3</span>الكتابة: append ثم fsync</h3><p>write وحدها لا تكفي: قد يكون النظام قد أخفى البيانات في buffer ولم يكتبها على القرص. flush يرسلها إلى النظام، وfsync يجعل النظام يكتبها فعلًا. بلا fsync يضيّع الانهيار آخر الكتابات، وهذا يحدث كثيرًا في الواقع.</p><div class="code "><div class="code-head"><span class="code-path">code/store.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def _append(self, rec):
+                    self.data.pop(rec["key"], None)</code></pre></div></div><div class="step"><h3><span class="num">3</span>الكتابة: ⁨append⁩ ثم ⁨fsync⁩</h3><p>⁨write⁩ وحدها لا تكفي: قد يكون النظام قد أخفى البيانات في ⁨buffer⁩ ولم يكتبها على القرص. ⁨flush⁩ يرسلها إلى النظام، و ⁨fsync⁩ يجعل النظام يكتبها فعلًا. بلا ⁨fsync⁩ يضيّع الانهيار آخر الكتابات، وهذا يحدث كثيرًا في الواقع.</p><div class="code "><div class="code-head"><span class="code-path">code/store.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    def _append(self, rec):
         """الكتابة تُضاف في النهاية + fsync حتى لا تضيع عند انقطاع الكهرباء."""
         with open(self.path, "a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             f.flush()
-            os.fsync(f.fileno())</code></pre></div></div><div class="step"><h3><span class="num">4</span>العمليات: set وget وdelete</h3><p>كل عملية تغيّر الذاكرة وتضيف سطرًا إلى الlog. الحذف يُكتب كحدث مستقل، لا كمسح للسطر القديم، لأن الملف append-only. هذا يحفظ التاريخ كاملًا، وهو ما يجعل الاسترجاع ممكنًا.</p><div class="code "><div class="code-head"><span class="code-path">code/store.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def set(self, key, value):
+            os.fsync(f.fileno())</code></pre></div></div><div class="step"><h3><span class="num">4</span>العمليات: ⁨set⁩ و ⁨get⁩ و ⁨delete⁩</h3><p>كل عملية تغيّر الذاكرة وتضيف سطرًا إلى الـ ⁨log⁩. الحذف يُكتب كحدث مستقل، لا كمسح للسطر القديم، لأن الملف ⁨append-only⁩. هذا يحفظ التاريخ كاملًا، وهو ما يجعل الاسترجاع ممكنًا.</p><div class="code "><div class="code-head"><span class="code-path">code/store.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    def set(self, key, value):
         self.data[key] = value
         self._append({"op": "set", "key": key, "value": value})
 
@@ -67,7 +68,7 @@
         if key not in self.data:
             return False
         del self.data[key]
-        self._append({"op": "del", "key": key})</code></pre></div></div><div class="step"><h3><span class="num">5</span>المشكلة: الملف يكبر بلا حدود</h3><p>كل تعديل يضيف سطرًا، حتى لو تغيّر المفتاح نفسه ألف مرة. الحل هو compaction: نكتب ملفًا جديدًا يحتوي الحالة الحالية فقط، ثم نستبدل به القديم في لحظة واحدة (replace). الاستبدال ذري: إما القديم كاملًا أو الجديد كاملًا، بلا حالة نصفية.</p><div class="code "><div class="code-head"><span class="code-path">code/store.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def compact(self):
+        self._append({"op": "del", "key": key})</code></pre></div></div><div class="step"><h3><span class="num">5</span>المشكلة: الملف يكبر بلا حدود</h3><p>كل تعديل يضيف سطرًا، حتى لو تغيّر المفتاح نفسه ألف مرة. الحل هو ⁨compaction⁩: نكتب ملفًا جديدًا يحتوي الحالة الحالية فقط، ثم نستبدل به القديم في لحظة واحدة (⁨replace⁩). الاستبدال ذري: إما القديم كاملًا أو الجديد كاملًا، بلا حالة نصفية.</p><div class="code "><div class="code-head"><span class="code-path">code/store.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    def compact(self):
         """نحذف العمليات القديمة: كل مفتاح يبقى في سطر واحد."""
         before = os.path.getsize(self.path)
         tmp = self.path + ".tmp"
@@ -82,7 +83,7 @@
 
     <section>
       <h2>كيف تشغّله</h2>
-      <p>يكتب الdemo قيمًا، ثم يعيد الكتابة فوق واحدة، ويحذف مفتاحًا، ويطبع الملف الموجود على القرص. بعد ذلك ينشئ نسخة جديدة من الstore (كأن الخادم توقف ثم عاد) ويظهر أنها عادت إلى الحالة نفسها. في النهاية ينفّذ compaction ويقارن الحجم.</p>
+      <p>يكتب الـ ⁨demo⁩ قيمًا، ثم يعيد الكتابة فوق واحدة، ويحذف مفتاحًا، ويطبع الملف الموجود على القرص. بعد ذلك ينشئ نسخة جديدة من الـ ⁨store⁩ (كأن الخادم توقف ثم عاد) ويظهر أنها عادت إلى الحالة نفسها. في النهاية ينفّذ ⁨compaction⁩ ويقارن الحجم.</p>
       <div class="term"><div class="term-head">terminal</div><pre>cd projects/key-value-store/code
 python3 demo.py</pre></div>
       <h3 class="out-title">ما ستراه</h3>
@@ -108,17 +109,17 @@ counter = 42 | user:2 = None
 
     <section>
       <h2>ما ينهار في الواقع</h2>
-      <ul class="risks"><li>كل شيء في الذاكرة: إذا كانت البيانات كبيرة ستستهلك الRAM كله. قواعد البيانات الحقيقية تستخدم index على القرص.</li><li>لا يوجد تزامن: عمليتان في اللحظة نفسها قد تكتبان السطر نفسه. في الواقع تحتاج lock أو transaction.</li><li>compaction توقف كل شيء أثناء عملها. الحل الحقيقي هو compaction في الخلفية مع ملفات متعددة.</li><li>الملف يُقرأ كاملًا عند البداية. إذا كبر كثيرًا يصبح التشغيل بطيئًا، ولهذا توجد snapshot مع الlog.</li></ul>
+      <ul class="risks"><li>كل شيء في الذاكرة: إذا كانت البيانات كبيرة ستستهلك الـ ⁨RAM⁩ كله. قواعد البيانات الحقيقية تستخدم ⁨index⁩ على القرص.</li><li>لا يوجد تزامن: عمليتان في اللحظة نفسها قد تكتبان السطر نفسه. في الواقع تحتاج ⁨lock⁩ أو ⁨transaction⁩.</li><li>⁨compaction⁩ توقف كل شيء أثناء عملها. الحل الحقيقي هو ⁨compaction⁩ في الخلفية مع ملفات متعددة.</li><li>الملف يُقرأ كاملًا عند البداية. إذا كبر كثيرًا يصبح التشغيل بطيئًا، ولهذا توجد ⁨snapshot⁩ مع الـ ⁨log⁩.</li></ul>
     </section>
 
     <section>
       <h2>تمارين</h2>
-      <ol class="exercises"><li>أضف TTL: لكل مفتاح وقت انتهاء، وget يعيد None بعد مروره.</li><li>أضف transaction بسيطة: عمليتان إما تُطبَّقان معًا أو لا تُطبَّق أي منهما.</li><li>اكتب اختبارًا يقطع العملية في منتصف الكتابة (بكتابة سطر ناقص مثلًا)، وتأكد أن replay يتجاهل السطر الناقص بلا انهيار.</li></ol>
+      <ol class="exercises"><li>أضف ⁨TTL⁩: لكل مفتاح وقت انتهاء، و ⁨get⁩ يعيد ⁨None⁩ بعد مروره.</li><li>أضف ⁨transaction⁩ بسيطة: عمليتان إما تُطبَّقان معًا أو لا تُطبَّق أي منهما.</li><li>اكتب اختبارًا يقطع العملية في منتصف الكتابة (بكتابة سطر ناقص مثلًا)، وتأكد أن ⁨replay⁩ يتجاهل السطر الناقص بلا انهيار.</li></ol>
     </section>
 
     <section class="outro">
       <h2>ما وصلت إليه</h2>
-      <p>الآن لديك تخزين يصمد أمام الانهيار: تكتب وتحذف وتعيد التشغيل فتجد كل شيء في مكانه. هذه هي الفكرة الأساسية التي تعمل تحت Redis وetcd. جرّب كتابة سكربت صغير يستخدم الstore كتطبيق حقيقي، ولاحظ ما يحدث عندما تحذف ملف الlog.</p>
+      <p>الآن لديك تخزين يصمد أمام الانهيار: تكتب وتحذف وتعيد التشغيل فتجد كل شيء في مكانه. هذه هي الفكرة الأساسية التي تعمل تحت ⁨Redis⁩ و ⁨etcd⁩. جرّب كتابة سكربت صغير يستخدم الـ ⁨store⁩ كتطبيق حقيقي، ولاحظ ما يحدث عندما تحذف ملف الـ ⁨log⁩.</p>
     </section>
 
     <section>
@@ -131,6 +132,7 @@ counter = 42 | user:2 = None
 </main>
 <footer class="site-foot">
   <p>من الصفر — مشاريع مفتوحة المصدر لفهم التقنية من الداخل. <a href="../../LICENSE">رخصة MIT</a>.</p>
+  <p class="foot-author">بقلم <a href="https://github.com/marouane-benikkou" target="_blank" rel="noopener">مروان بن يكو</a> <span class="latin">MAROUANE BENIKKOU</span> · <a href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener">المستودع على GitHub</a> · <a href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener">⭐ Star</a></p>
 </footer>
 <a class="wa-float" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener" aria-label="تواصل معي على واتساب" title="لديك سؤال؟ أرسله لي على واتساب">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>

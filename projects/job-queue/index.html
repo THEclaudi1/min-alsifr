@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>طابور مهام بـworkers — من الصفر</title>
+<title>طابور مهام بـ ⁨workers⁩ — من الصفر</title>
 <meta name="description" content="مهام تنتظر، وworkers تعمل، وإعادة محاولة بـbackoff، ومهام مؤجلة.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%230f766e'/%3E%3Ctext%20x='16'%20y='23'%20font-size='20'%20text-anchor='middle'%20fill='%23fff'%20font-family='monospace'%3E/%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#0f766e">
@@ -15,29 +15,30 @@
   <nav class="site-nav">
     <a href="../../index.html#projects">المشاريع</a>
     <a href="../../contribute.html">المساهمة</a>
+    <a class="nav-gh" href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener" aria-label="المستودع على GitHub">GitHub</a>
   </nav>
 </header>
 <main class="wrap">
-  <nav class="crumbs"><a href="../../index.html">الرئيسية</a><span>/</span><a href="../../index.html#projects">المشاريع</a><span>/</span><span>طابور مهام بـworkers</span></nav>
+  <nav class="crumbs"><a href="../../index.html">الرئيسية</a><span>/</span><a href="../../index.html#projects">المشاريع</a><span>/</span><span>طابور مهام بـ ⁨workers⁩</span></nav>
   <article data-project="job-queue" data-level="intermediate">
-    <h1>طابور مهام بـworkers</h1>
+    <h1>طابور مهام بـ ⁨workers⁩</h1>
     <p class="subtitle-latin">Build a job queue</p>
     <ul class="chips">
       <li><span class="badge level-intermediate">متوسط</span></li>
       <li class="chip">⏱ 3 ساعات</li>
-      <li class="chip">Python</li>
+      <li class="chip">⁨Python⁩</li>
       <li class="chip">يُبنى على <a href="../key-value-store/index.html">قاعدة بيانات مفتاح/قيمة</a></li>
     </ul>
-    <div class="intro"><p>عندما يطلب أحدهم شيئًا من موقعك، لا يجب أن تترك الطلب ينتظر حتى ترسل البريد أو تعالج الفيديو. أرسل المهمة إلى طابور، ورد على المستخدم فورًا، ثم تعمل worker على المهمة في وقتها. هذا هو الفرق بين موقع سريع الاستجابة وموقع يتجمد.</p><p>في هذا المشروع نبني طابور مهام من الصفر: مهام مسجلة في ملف، وworkers تسحب، وإعادة محاولة عند الفشل، ومهام مؤجلة تنتظر وقتها. لن نستخدم Celery ولا Redis، فقط threads وملفات.</p><p>أهم فكرة هنا ليست الكود بل السلوك: ماذا يحدث عندما تفشل المهمة؟ كم مرة نعيد؟ ومتى نقرر أن هذه المهمة لن تنجح أبدًا؟</p></div>
+    <div class="intro"><p>عندما يطلب أحدهم شيئًا من موقعك، لا يجب أن تترك الطلب ينتظر حتى ترسل البريد أو تعالج الفيديو. أرسل المهمة إلى طابور، ورد على المستخدم فورًا، ثم تعمل ⁨worker⁩ على المهمة في وقتها. هذا هو الفرق بين موقع سريع الاستجابة وموقع يتجمد.</p><p>في هذا المشروع نبني طابور مهام من الصفر: مهام مسجلة في ملف، و ⁨workers⁩ تسحب، وإعادة محاولة عند الفشل، ومهام مؤجلة تنتظر وقتها. لن نستخدم ⁨Celery⁩ ولا ⁨Redis⁩، فقط ⁨threads⁩ وملفات.</p><p>أهم فكرة هنا ليست الكود بل السلوك: ماذا يحدث عندما تفشل المهمة؟ كم مرة نعيد؟ ومتى نقرر أن هذه المهمة لن تنجح أبدًا؟</p></div>
 
     <section>
       <h2>الخطة</h2>
-      <ol class="plan"><li>المهمة: بيانات لا كود</li><li>السحب: فقط ما هو جاهز</li><li>الworker: نجاح أو فشل</li><li>retry بـbackoff</li><li>dead-letter: فشل نهائي</li></ol>
+      <ol class="plan"><li>المهمة: بيانات لا كود</li><li>السحب: فقط ما هو جاهز</li><li>الـ ⁨worker⁩: نجاح أو فشل</li><li>⁨retry⁩ بـ ⁨backoff⁩</li><li>⁨dead-letter⁩: فشل نهائي</li></ol>
     </section>
 
     <section class="steps">
       <h2>خطوة بخطوة</h2>
-      <div class="step"><h3><span class="num">1</span>المهمة: بيانات لا كود</h3><p>تُعرَّف المهمة بـid واسم وpayload وعدد المحاولات والوقت الذي يجب أن تعمل فيه. هذا يجعلها قابلة للكتابة في ملف والقراءة لاحقًا. كود التنفيذ يبقى في الخادم، والمهمة تقول فقط ما يجب أن يُنفَّذ.</p><div class="code "><div class="code-head"><span class="code-path">code/queue.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def enqueue(self, name, payload=None, delay=0.0, max_retries=2):
+      <div class="step"><h3><span class="num">1</span>المهمة: بيانات لا كود</h3><p>تُعرَّف المهمة بـ ⁨id⁩ واسم و ⁨payload⁩ وعدد المحاولات والوقت الذي يجب أن تعمل فيه. هذا يجعلها قابلة للكتابة في ملف والقراءة لاحقًا. كود التنفيذ يبقى في الخادم، والمهمة تقول فقط ما يجب أن يُنفَّذ.</p><div class="code "><div class="code-head"><span class="code-path">code/queue.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    def enqueue(self, name, payload=None, delay=0.0, max_retries=2):
         job = {
             "id": uuid.uuid4().hex[:8],
             "name": name,
@@ -50,7 +51,7 @@
             self.ready.append((job["run_at"], job))
         self._persist(job)
         print(f"[queue] + {job['id']} {name} delay={delay:.1f}s")
-        return job</code></pre></div></div><div class="step"><h3><span class="num">2</span>السحب: فقط ما هو جاهز</h3><p>تأخذ الworker أقدم مهمة حان وقتها، وتبقى المهام المؤجلة في الطابور حتى يحين وقتها. لاحظ الsort: بلا ترتيب قد تشغل مهمة مؤجلة مكان مهمة جاهزة.</p><div class="code "><div class="code-head"><span class="code-path">code/queue.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>    def _take(self):
+        return job</code></pre></div></div><div class="step"><h3><span class="num">2</span>السحب: فقط ما هو جاهز</h3><p>تأخذ الـ ⁨worker⁩ أقدم مهمة حان وقتها، وتبقى المهام المؤجلة في الطابور حتى يحين وقتها. لاحظ الـ ⁨sort⁩: بلا ترتيب قد تشغل مهمة مؤجلة مكان مهمة جاهزة.</p><div class="code "><div class="code-head"><span class="code-path">code/queue.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    def _take(self):
         """نأخذ أقدم مهمة جاهزة، ونترك المؤجلة في الطابور."""
         now = time.time()
         with self.lock:
@@ -59,7 +60,7 @@
                 if run_at &lt;= now:
                     self.ready.pop(i)
                     return job
-        return None</code></pre></div></div><div class="step"><h3><span class="num">3</span>الworker: نجاح أو فشل</h3><p>كل worker تدور: تسحب مهمة، تزيد المحاولة، وتشغّل الhandler. إن نجحت انتهى الأمر، وإن فشلت نسجل الخطأ ثم نقرر هل نعيد. تُزاد المحاولة قبل التنفيذ، لأن انهيار العملية في المنتصف يجب أن يُحسب محاولة.</p><div class="code "><div class="code-head"><span class="code-path">code/queue.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>class Worker(threading.Thread):
+        return None</code></pre></div></div><div class="step"><h3><span class="num">3</span>الـ ⁨worker⁩: نجاح أو فشل</h3><p>كل ⁨worker⁩ تدور: تسحب مهمة، تزيد المحاولة، وتشغّل الـ ⁨handler⁩. إن نجحت انتهى الأمر، وإن فشلت نسجل الخطأ ثم نقرر هل نعيد. تُزاد المحاولة قبل التنفيذ، لأن انهيار العملية في المنتصف يجب أن يُحسب محاولة.</p><div class="code "><div class="code-head"><span class="code-path">code/queue.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">class Worker(threading.Thread):
     def __init__(self, queue: JobQueue, handler, name):
         super().__init__(daemon=True)
         self.queue = queue
@@ -74,11 +75,11 @@
                 time.sleep(0.05)
                 continue
             job["attempts"] += 1
-            t0 = time.time()</code></pre></div></div><div class="step"><h3><span class="num">4</span>retry بـbackoff</h3><p>لو أعدت المهمة فورًا فستفشل للسبب نفسه غالبًا. لذلك ننتظر قليلًا ونضاعف الوقت مع كل محاولة (0.2، 0.4، 0.8…). هذا يعطي الخدمة الخارجية (SMTP، API) فرصة للعودة، ويمنع إغراقها بالطلبات.</p><div class="code "><div class="code-head"><span class="code-path">code/queue.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>                    backoff = 0.2 * (2 ** (job["attempts"] - 1))   # 0.2s, 0.4s, ...
+            t0 = time.time()</code></pre></div></div><div class="step"><h3><span class="num">4</span>⁨retry⁩ بـ ⁨backoff⁩</h3><p>لو أعدت المهمة فورًا فستفشل للسبب نفسه غالبًا. لذلك ننتظر قليلًا ونضاعف الوقت مع كل محاولة (0.2، 0.4، 0.8…). هذا يعطي الخدمة الخارجية (⁨SMTP⁩، ⁨API⁩) فرصة للعودة، ويمنع إغراقها بالطلبات.</p><div class="code "><div class="code-head"><span class="code-path">code/queue.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">                    backoff = 0.2 * (2 ** (job["attempts"] - 1))   # 0.2s, 0.4s, ...
                     job["run_at"] = time.time() + backoff
                     with self.queue.lock:
                         self.queue.ready.append((job["run_at"], job))
-                    print(f"[{self.name}] ↻ {job['id']} failed ({exc}); retry #{job['attempts']} in {backoff:.1f}s")</code></pre></div></div><div class="step"><h3><span class="num">5</span>dead-letter: فشل نهائي</h3><p>إذا فشلت المهمة أكثر من الحد لا نرميها: نضعها في قائمة منفصلة. هذه هي dead-letter queue، وهي من أهم ما في الإنتاج، لأنها تجعلك ترى المشاكل بدل أن تختفي في logs.</p><div class="code "><div class="code-head"><span class="code-path">code/queue.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code>                    # فشل نهائي: لا نرميها، بل نضعها في dead-letter
+                    print(f"[{self.name}] ↻ {job['id']} failed ({exc}); retry #{job['attempts']} in {backoff:.1f}s")</code></pre></div></div><div class="step"><h3><span class="num">5</span>⁨dead-letter⁩: فشل نهائي</h3><p>إذا فشلت المهمة أكثر من الحد لا نرميها: نضعها في قائمة منفصلة. هذه هي ⁨dead-letter⁩ ⁨queue⁩، وهي من أهم ما في الإنتاج، لأنها تجعلك ترى المشاكل بدل أن تختفي في ⁨logs⁩.</p><div class="code "><div class="code-head"><span class="code-path">code/queue.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">                    # فشل نهائي: لا نرميها، بل نضعها في dead-letter
                     with self.queue.lock:
                         self.queue.dead.append(job)
                     print(f"[{self.name}] ✗ {job['id']} dead after {job['attempts']} attempts: {exc}")</code></pre></div></div>
@@ -86,23 +87,23 @@
 
     <section>
       <h2>كيف تشغّله</h2>
-      <p>يشغّل الdemo ثلاث workers وخمس مهام: اثنتان عاديتان، وواحدة تفشل أول مرة ثم تنجح، وواحدة تفشل دائمًا (تنتهي في dead-letter)، وواحدة مؤجلة بـ0.5 ثانية. ترى في الطرفية كل محاولة ووقتها، ثم ما بقي في dead-letter.</p>
+      <p>يشغّل الـ ⁨demo⁩ ثلاث ⁨workers⁩ وخمس مهام: اثنتان عاديتان، وواحدة تفشل أول مرة ثم تنجح، وواحدة تفشل دائمًا (تنتهي في ⁨dead-letter⁩)، وواحدة مؤجلة بـ0.5 ثانية. ترى في الطرفية كل محاولة ووقتها، ثم ما بقي في ⁨dead-letter⁩.</p>
       <div class="term"><div class="term-head">terminal</div><pre>cd projects/job-queue/code
 python3 demo.py</pre></div>
       <h3 class="out-title">ما ستراه</h3>
-      <div class="term"><div class="term-head">output</div><pre>[queue] + db39fd10 charge-card delay=0.0s
-[queue] + 32514294 send-email delay=0.0s
-[queue] + 1d2e199c resize-video delay=0.0s
-[queue] + c4657ce1 send-email delay=0.0s
-[queue] + c27a5fa6 charge-card delay=0.5s
-[worker-1] ↻ 32514294 failed (SMTP timeout); retry #1 in 0.2s
-[worker-1] ↻ 1d2e199c failed (ffmpeg not installed); retry #1 in 0.2s
-[worker-1] ✓ c4657ce1 send-email attempt=1 0ms -&gt; done
-[worker-0] ✓ db39fd10 charge-card attempt=1 50ms -&gt; charged 199 MAD
-[worker-2] ✓ 32514294 send-email attempt=2 0ms -&gt; done
-[worker-2] ↻ 1d2e199c failed (ffmpeg not installed); retry #2 in 0.4s
-[worker-2] ✓ c27a5fa6 charge-card attempt=1 50ms -&gt; charged 199 MAD
-[worker-0] ✗ 1d2e199c dead after 3 attempts: ffmpeg not installed
+      <div class="term"><div class="term-head">output</div><pre>[queue] + b43253cd charge-card delay=0.0s
+[queue] + e195f883 send-email delay=0.0s
+[queue] + ae2f6e01 resize-video delay=0.0s
+[queue] + 84c32d62 send-email delay=0.0s
+[queue] + 6e3f1395 charge-card delay=0.5s
+[worker-1] ↻ e195f883 failed (SMTP timeout); retry #1 in 0.2s
+[worker-1] ↻ ae2f6e01 failed (ffmpeg not installed); retry #1 in 0.2s
+[worker-1] ✓ 84c32d62 send-email attempt=1 0ms -&gt; done
+[worker-0] ✓ b43253cd charge-card attempt=1 50ms -&gt; charged 199 MAD
+[worker-2] ✓ e195f883 send-email attempt=2 0ms -&gt; done
+[worker-2] ↻ ae2f6e01 failed (ffmpeg not installed); retry #2 in 0.4s
+[worker-1] ✓ 6e3f1395 charge-card attempt=1 50ms -&gt; charged 199 MAD
+[worker-2] ✗ ae2f6e01 dead after 3 attempts: ffmpeg not installed
 
 ما بقي في الطابور: 0 | dead-letter: ['resize-video']
 عدد المحاولات لكل مهمة: {'charge-card': 2, 'send-email': 3, 'resize-video': 3}</pre></div>
@@ -110,17 +111,17 @@ python3 demo.py</pre></div>
 
     <section>
       <h2>ما ينهار في الواقع</h2>
-      <ul class="risks"><li>at-least-once: إذا انهارت الworker بعد تنفيذ المهمة وقبل تسجيلها فستُتنفَّذ مرتين. لذلك يجب أن تكون المهام idempotent.</li><li>لا قفل بين الworkers: قد تأخذ اثنتان المهمة نفسها في اللحظة نفسها. في الواقع تحتاج atomic claim (قاعدة بيانات أو ملف مقفول).</li><li>كل شيء في الذاكرة: restart يضيّع المهام التي في منتصف العمل. الحل الحقيقي أن تُكتب حالة المهمة على القرص قبل التنفيذ وبعده.</li><li>بلا حد على التزامن، ألف مهمة تعني ألف thread. تحتاج pool بحجم محدد، أو workers في عمليات منفصلة.</li></ul>
+      <ul class="risks"><li>⁨at-least-once⁩: إذا انهارت الـ ⁨worker⁩ بعد تنفيذ المهمة وقبل تسجيلها فستُتنفَّذ مرتين. لذلك يجب أن تكون المهام ⁨idempotent⁩.</li><li>لا قفل بين الـ ⁨workers⁩: قد تأخذ اثنتان المهمة نفسها في اللحظة نفسها. في الواقع تحتاج ⁨atomic⁩ ⁨claim⁩ (قاعدة بيانات أو ملف مقفول).</li><li>كل شيء في الذاكرة: ⁨restart⁩ يضيّع المهام التي في منتصف العمل. الحل الحقيقي أن تُكتب حالة المهمة على القرص قبل التنفيذ وبعده.</li><li>بلا حد على التزامن، ألف مهمة تعني ألف ⁨thread⁩. تحتاج ⁨pool⁩ بحجم محدد، أو ⁨workers⁩ في عمليات منفصلة.</li></ul>
     </section>
 
     <section>
       <h2>تمارين</h2>
-      <ol class="exercises"><li>أضف قفلًا بسيطًا على الملف حتى لا تسحب عمليتان المهمة نفسها في الوقت نفسه.</li><li>أضف أولوية للمهام (priority)، حتى لا تنتظر المهمة المهمة خلف ألف مهمة.</li><li>أضف إعادة جدولة المهام التي كانت في منتصف العمل عند تشغيل الworker (recovery)، وجرّب قتل العملية في المنتصف.</li></ol>
+      <ol class="exercises"><li>أضف قفلًا بسيطًا على الملف حتى لا تسحب عمليتان المهمة نفسها في الوقت نفسه.</li><li>أضف أولوية للمهام (⁨priority⁩)، حتى لا تنتظر المهمة المهمة خلف ألف مهمة.</li><li>أضف إعادة جدولة المهام التي كانت في منتصف العمل عند تشغيل الـ ⁨worker⁩ (⁨recovery⁩)، وجرّب قتل العملية في المنتصف.</li></ol>
     </section>
 
     <section class="outro">
       <h2>ما وصلت إليه</h2>
-      <p>الآن لديك طابور يتحمل الفشل: يعيد، وينتظر، ويسجل ما فشل نهائيًا. هذه الأفكار نفسها الموجودة في Celery وSidekiq، لكن مكتوبة في أقل من مئة سطر. جرّب قتل العملية في المنتصف ولاحظ ما يحدث عند إعادة التشغيل.</p>
+      <p>الآن لديك طابور يتحمل الفشل: يعيد، وينتظر، ويسجل ما فشل نهائيًا. هذه الأفكار نفسها الموجودة في ⁨Celery⁩ و ⁨Sidekiq⁩، لكن مكتوبة في أقل من مئة سطر. جرّب قتل العملية في المنتصف ولاحظ ما يحدث عند إعادة التشغيل.</p>
     </section>
 
     <section>
@@ -133,6 +134,7 @@ python3 demo.py</pre></div>
 </main>
 <footer class="site-foot">
   <p>من الصفر — مشاريع مفتوحة المصدر لفهم التقنية من الداخل. <a href="../../LICENSE">رخصة MIT</a>.</p>
+  <p class="foot-author">بقلم <a href="https://github.com/marouane-benikkou" target="_blank" rel="noopener">مروان بن يكو</a> <span class="latin">MAROUANE BENIKKOU</span> · <a href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener">المستودع على GitHub</a> · <a href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener">⭐ Star</a></p>
 </footer>
 <a class="wa-float" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener" aria-label="تواصل معي على واتساب" title="لديك سؤال؟ أرسله لي على واتساب">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
