@@ -40,20 +40,45 @@
     <section class="steps">
       <h2>خطوة بخطوة</h2>
       <div class="step"><h3><span class="num">1</span>لماذا ⁨append-only⁩</h3><p>لو كتبت في منتصف الملف وانقطعت الكهرباء في المنتصف، بقي الملف تالفًا. أما إذا كنت تضيف في النهاية فقط، فأسوأ حالة هي سطر أخير ناقص، وهذا يُصلح بسهولة. هذا القرار الصغير يغيّر كل ما بعده.</p></div><div class="step"><h3><span class="num">2</span>الحالة في الذاكرة، وال ⁨log⁩ على القرص</h3><p>القراءة من القرص بطيئة، لذلك نحتفظ بكل شيء في ⁨dict⁩ داخل الذاكرة، ونستخدم الملف فقط حتى لا نفقد البيانات. عند التشغيل نعيد قراءة الملف سطرًا سطرًا ونطبّق كل عملية: هذا هو ⁨replay⁩.</p><div class="code "><div class="code-head"><span class="code-path">code/store.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    <span class="tok-kw">def</span> <span class="tok-fn">_replay</span>(<span class="tok-fn">self</span>):
-        <span class="tok-str">"""عند التشغيل نعيد قراءة الـ log لنعود إلى الحالة نفسها."""</span>
+        <span class="tok-str">"""عند التشغيل نعيد قراءة الـ log لنعود إلى الحالة نفسها.
+
+        السجل الأخير قد يكون مقطوعًا إذا انقطع البرنامج في منتصف الكتابة.
+        نُهمل ذلك الجزء وحده ونقصّ الملف عنده قبل أي كتابة جديدة، أما سجل
+        تالف في وسط الملف فيُرفع خطأ، لأن إسقاطه يعني فقدان بيانات بصمت.
+        """</span>
         <span class="tok-kw">if</span> <span class="tok-kw">not</span> <span class="tok-fn">os</span>.path.<span class="tok-fn">exists</span>(<span class="tok-fn">self</span>.path):
             <span class="tok-kw">return</span>
-        <span class="tok-kw">with</span> <span class="tok-fn">open</span>(<span class="tok-fn">self</span>.path, encoding=<span class="tok-str">"utf-8"</span>) <span class="tok-kw">as</span> f:
-            <span class="tok-kw">for</span> line <span class="tok-kw">in</span> f:
-                line = line.<span class="tok-fn">strip</span>()
-                <span class="tok-kw">if</span> <span class="tok-kw">not</span> line:
-                    <span class="tok-kw">continue</span>
-                rec = <span class="tok-fn">json</span>.<span class="tok-fn">loads</span>(line)
-                <span class="tok-fn">self</span>.read_ops += <span class="tok-num">1</span>
-                <span class="tok-kw">if</span> rec[<span class="tok-str">"op"</span>] == <span class="tok-str">"set"</span>:
-                    <span class="tok-fn">self</span>.data[rec[<span class="tok-str">"key"</span>]] = rec[<span class="tok-str">"value"</span>]
-                <span class="tok-kw">elif</span> rec[<span class="tok-str">"op"</span>] == <span class="tok-str">"del"</span>:
-                    <span class="tok-fn">self</span>.data.<span class="tok-fn">pop</span>(rec[<span class="tok-str">"key"</span>], <span class="tok-kw">None</span>)</code></pre></div></div><div class="step"><h3><span class="num">3</span>الكتابة: ⁨append⁩ ثم ⁨fsync⁩</h3><p>⁨write⁩ وحدها لا تكفي: قد يكون النظام قد أخفى البيانات في ⁨buffer⁩ ولم يكتبها على القرص. ⁨flush⁩ يرسلها إلى النظام، و ⁨fsync⁩ يجعل النظام يكتبها فعلًا. بلا ⁨fsync⁩ يضيّع الانهيار آخر الكتابات، وهذا يحدث كثيرًا في الواقع.</p><div class="code "><div class="code-head"><span class="code-path">code/store.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    <span class="tok-kw">def</span> <span class="tok-fn">_append</span>(<span class="tok-fn">self</span>, rec):
+        <span class="tok-kw">with</span> <span class="tok-fn">open</span>(<span class="tok-fn">self</span>.path, <span class="tok-str">"rb"</span>) <span class="tok-kw">as</span> f:
+            raw = f.<span class="tok-fn">read</span>()
+        <span class="tok-kw">if</span> <span class="tok-kw">not</span> raw:
+            <span class="tok-kw">return</span>
+
+        <span class="tok-com"># نعمل على البايتات لا على النص: الانقطاع قد يقع في منتصف حرف UTF-8.</span>
+        complete = raw
+        <span class="tok-kw">if</span> <span class="tok-kw">not</span> raw.<span class="tok-fn">endswith</span>(b<span class="tok-str">"\n"</span>):
+            cut = raw.<span class="tok-fn">rfind</span>(b<span class="tok-str">"\n"</span>) + <span class="tok-num">1</span>
+            head, tail = raw[:cut], raw[cut:]
+            complete = head
+            <span class="tok-kw">if</span> tail.<span class="tok-fn">strip</span>():
+                <span class="tok-kw">try</span>:
+                    <span class="tok-fn">json</span>.<span class="tok-fn">loads</span>(tail.<span class="tok-fn">decode</span>(<span class="tok-str">"utf-8"</span>))
+                <span class="tok-kw">except</span> (UnicodeDecodeError, <span class="tok-fn">json</span>.JSONDecodeError):
+                    <span class="tok-kw">pass</span>                        <span class="tok-com"># سجل أخير مقطوع: يبقى مهملًا</span>
+                <span class="tok-kw">else</span>:
+                    complete = raw              <span class="tok-com"># سجل كامل، لكن بلا سطر جديد في آخره</span>
+
+        <span class="tok-kw">for</span> number, line <span class="tok-kw">in</span> <span class="tok-fn">enumerate</span>(complete.<span class="tok-fn">split</span>(b<span class="tok-str">"\n"</span>), <span class="tok-num">1</span>):
+            <span class="tok-kw">if</span> <span class="tok-kw">not</span> line.<span class="tok-fn">strip</span>():
+                <span class="tok-kw">continue</span>
+            <span class="tok-kw">try</span>:
+                rec = <span class="tok-fn">json</span>.<span class="tok-fn">loads</span>(line.<span class="tok-fn">decode</span>(<span class="tok-str">"utf-8"</span>))
+            <span class="tok-kw">except</span> (UnicodeDecodeError, <span class="tok-fn">json</span>.JSONDecodeError) <span class="tok-kw">as</span> error:
+                <span class="tok-kw">raise</span> <span class="tok-fn">ValueError</span>(f<span class="tok-str">"سجل تالف في السطر {number} من {self.path}: {error}"</span>) <span class="tok-kw">from</span> error
+            <span class="tok-fn">self</span>.read_ops += <span class="tok-num">1</span>
+            <span class="tok-kw">if</span> rec[<span class="tok-str">"op"</span>] == <span class="tok-str">"set"</span>:
+                <span class="tok-fn">self</span>.data[rec[<span class="tok-str">"key"</span>]] = rec[<span class="tok-str">"value"</span>]
+            <span class="tok-kw">elif</span> rec[<span class="tok-str">"op"</span>] == <span class="tok-str">"del"</span>:
+                <span class="tok-fn">self</span>.data.<span class="tok-fn">pop</span>(rec[<span class="tok-str">"key"</span>], <span class="tok-kw">None</span>)</code></pre></div></div><div class="step"><h3><span class="num">3</span>الكتابة: ⁨append⁩ ثم ⁨fsync⁩</h3><p>⁨write⁩ وحدها لا تكفي: قد يكون النظام قد أخفى البيانات في ⁨buffer⁩ ولم يكتبها على القرص. ⁨flush⁩ يرسلها إلى النظام، و ⁨fsync⁩ يجعل النظام يكتبها فعلًا. بلا ⁨fsync⁩ يضيّع الانهيار آخر الكتابات، وهذا يحدث كثيرًا في الواقع.</p><div class="code "><div class="code-head"><span class="code-path">code/store.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    <span class="tok-kw">def</span> <span class="tok-fn">_append</span>(<span class="tok-fn">self</span>, rec):
         <span class="tok-str">"""الكتابة تُضاف في النهاية + fsync حتى لا تضيع عند انقطاع الكهرباء."""</span>
         <span class="tok-kw">with</span> <span class="tok-fn">open</span>(<span class="tok-fn">self</span>.path, <span class="tok-str">"a"</span>, encoding=<span class="tok-str">"utf-8"</span>) <span class="tok-kw">as</span> f:
             f.<span class="tok-fn">write</span>(<span class="tok-fn">json</span>.<span class="tok-fn">dumps</span>(rec, ensure_ascii=<span class="tok-kw">False</span>) + <span class="tok-str">"\n"</span>)
@@ -126,7 +151,7 @@ counter = 42 | user:2 = None
     <section>
       <h2>الكود الكامل</h2>
       <p>الملفات كاملة هنا، وتعمل كما هي:</p>
-      <ul class="files"><li><a href="code/demo.py">code/demo.py</a><span>1036 بايت</span></li><li><a href="code/store.py">code/store.py</a><span>2425 بايت</span></li></ul>
+      <ul class="files"><li><a href="code/demo.py">code/demo.py</a><span>1036 بايت</span></li><li><a href="code/store.py">code/store.py</a><span>4211 بايت</span></li><li><a href="code/test_store.py">code/test_store.py</a><span>4915 بايت</span></li></ul>
     </section>
   </article>
   <nav class="pager"><a class="prev" href="../http-server/index.html">→ خادم HTTP من الصفر</a><a class="next" href="../url-shortener/index.html">مختصر روابط ←</a></nav>

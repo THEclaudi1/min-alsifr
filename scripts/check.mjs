@@ -7,7 +7,7 @@
  *   node scripts/check.mjs --fix    # أعد بناء الجدول من index.json
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "node:fs";
-import { join, dirname, relative } from "node:path";
+import { join, dirname, relative, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
@@ -202,6 +202,37 @@ if (python) {
   }
 }
 
+// ---------- 7. اختبارات المشاريع ----------
+if (python) {
+  const testFiles = [];
+  for (const project of projects) {
+    const codeDir = join(projectsDir, project.slug, "code");
+    if (!existsSync(codeDir)) continue;
+    for (const file of walk(codeDir)) {
+      if (/^test_.*\.py$/.test(basename(file))) testFiles.push(file);
+    }
+  }
+  if (testFiles.length === 0) {
+    fail("لا توجد اختبارات: يجب أن يكون في أحد المشاريع ملف test_*.py (مثل مشروع قاعدة البيانات)");
+  }
+  for (const file of testFiles) {
+    try {
+      execFileSync(python, [basename(file)], { cwd: dirname(file), stdio: "pipe" });
+      notes.push(`اختبارات ناجحة: ${relative(ROOT, file)}`);
+    } catch (error) {
+      const output = [error.stdout, error.stderr]
+        .filter(Boolean)
+        .map((chunk) => chunk.toString())
+        .join("")
+        .trim()
+        .split("\n")
+        .slice(-3)
+        .join(" | ");
+      fail(`فشل الاختبارات: ${relative(ROOT, file)}${output ? ` — ${output}` : ""}`);
+    }
+  }
+}
+
 // ---------- النتيجة ----------
 for (const note of notes) console.log(`• ${note}`);
 if (errors.length) {
@@ -209,4 +240,4 @@ if (errors.length) {
   for (const error of errors) console.error(`  - ${error}`);
   process.exit(1);
 }
-console.log(`\n✓ كل شيء سليم: ${projects.length} مشاريع، و${projects.length} صفحات، والجدول مطابق، ولا توجد أسرار.`);
+console.log(`\n✓ كل شيء سليم: ${projects.length} مشاريع، و${projects.length} صفحات، والجدول مطابق، والاختبارات ناجحة، ولا توجد أسرار.`);
