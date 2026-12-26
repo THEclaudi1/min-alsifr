@@ -17,7 +17,7 @@ REASONS = {200: "OK", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allow
 
 
 def parse_request(raw: bytes):
-    """يفكّك الطلب: السطر الأول + الheaders."""
+    """يفكّك الطلب: السطر الأول + الـ headers."""
     text = raw.decode("latin-1")
     lines = text.split("\r\n")
     method, path, version = lines[0].split(" ")
@@ -31,7 +31,7 @@ def parse_request(raw: bytes):
 
 
 def resolve(path: str):
-    """يحوّل الpath إلى ملف داخل public/ ويمنع الخروج منها."""
+    """يحوّل الـ path إلى ملف داخل public/ ويمنع الخروج منها."""
     path = path.split("?")[0]
     if path == "/":
         path = "/index.html"
@@ -57,7 +57,7 @@ def build_response(method: str, path: str):
 
 def handle(conn: socket.socket, addr):
     raw = b""
-    while b"\r\n\r\n" not in raw:      # نقرأ حتى نجد نهاية الheaders
+    while b"\r\n\r\n" not in raw:      # نقرأ حتى نجد نهاية الـ headers
         chunk = conn.recv(4096)
         if not chunk:
             break

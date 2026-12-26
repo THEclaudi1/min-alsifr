@@ -1,3 +1,3 @@
-يخزّن git كل شيء كـobjects مسمّاة بالhash: blob للملفات، وtree للمجلدات، وcommit للتاريخ.
-اسم الobject هو SHA1 لمحتواه، وهذا يعني أن المحتوى نفسه يحمل الاسم نفسه.
-يضم commit الtree والparent والmessage. والbranch مجرد مؤشر إلى commit، وHEAD يحدد موقعك.
+يخزّن git كل شيء كـobjects مسمّاة بالـ hash: blob للملفات، و tree للمجلدات، و commit للتاريخ.
+اسم الـ object هو SHA1 لمحتواه، وهذا يعني أن المحتوى نفسه يحمل الاسم نفسه.
+يضم commit الـ tree والـ parent والـ message. والـ branch مجرد مؤشر إلى commit، و HEAD يحدد موقعك.

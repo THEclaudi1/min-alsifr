@@ -1,4 +1,4 @@
-"""جولة كاملة: init، وأول commit، وتعديل، وcommit ثانٍ، وlog، ورجوع إلى النسخة الأولى."""
+"""جولة كاملة: init، وأول commit، وتعديل، و commit ثانٍ، و log، ورجوع إلى النسخة الأولى."""
 import os
 import shutil
 import tempfile

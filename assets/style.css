@@ -124,7 +124,7 @@ pre.cmd{background:#f5f7f9;border:1px solid var(--code-line);border-radius:10px;
 
 @media (max-width:700px){
   body{font-size:16px;line-height:1.8}
-  .wrap{padding:0 16px 112px}
+  .wrap{padding:0 16px 44px}
   .site-head{padding:14px 16px}
   .site-nav{gap:14px;font-size:14px}
   .hero{padding:34px 0 6px}
@@ -146,11 +146,17 @@ pre.cmd{background:#f5f7f9;border:1px solid var(--code-line);border-radius:10px;
   .files li{font-size:12px;flex-direction:column;align-items:flex-start;gap:2px}
   .cta{padding:4px 16px 18px}
   .pager{font-size:14px}
-  .wa-float{inset-inline-end:6px;width:34px;height:34px;bottom:calc(8px + env(safe-area-inset-bottom));box-shadow:0 0 0 2px #fff,0 4px 10px rgba(15,23,32,.18)}
-  .wa-float svg{width:17px;height:17px}
+  .wa-float{display:none}
 }
 
-/* تلوين الكود: أصناف يضيفها assets/app.js */
+/* واتساب داخل الصفحة: على الهاتف لا يوجد زر عائم إطلاقًا */
+.wa-line{margin:12px 0 0}
+.foot-wa{margin-top:10px}
+.wa-inline{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border:1px solid #cfe6da;border-radius:999px;background:#f3fbf7;color:#0b6b4f;font-size:13.5px;line-height:1.4;text-decoration:none}
+.wa-inline:hover{background:#e8f7ef;text-decoration:none}
+.wa-inline svg{width:15px;height:15px;fill:#25d366;flex:none}
+
+/* تلوين الكود: أصناف يولّدها المولّد وقت البناء */
 .tok-kw{color:#7c3aed}
 .tok-str{color:#0a7d4f}
 .tok-com{color:#6a737d;font-style:italic}

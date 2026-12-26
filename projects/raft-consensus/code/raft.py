@@ -1,4 +1,4 @@
-"""Raft مبسّط: انتخاب قائد + replication للlog + commit بالأغلبية."""
+"""Raft مبسّط: انتخاب قائد + replication للـ log + commit بالأغلبية."""
 import heapq
 import random
 

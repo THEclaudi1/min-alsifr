@@ -1,4 +1,4 @@
-"""عميل حقيقي بـsocket: ينفّذ الhandshake بنفسه، ثم يرسل frames ماسكة."""
+"""عميل حقيقي بـsocket: ينفّذ الـ handshake بنفسه، ثم يرسل frames ماسكة."""
 import base64
 import os
 import socket

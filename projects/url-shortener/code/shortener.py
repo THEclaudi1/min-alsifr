@@ -32,7 +32,7 @@ def next_id() -> int:
 
 
 def read_body(conn, headers, already: bytes):
-    """قد يصل الجسم مع الheaders في القراءة نفسها، لذلك نبدأ من already."""
+    """قد يصل الجسم مع الـ headers في القراءة نفسها، لذلك نبدأ من already."""
     length = int(headers.get("content-length", "0"))
     body = already[:length]
     while len(body) < length:

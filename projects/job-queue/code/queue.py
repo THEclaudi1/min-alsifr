@@ -1,4 +1,4 @@
-"""طابور مهام: workers، وretries بـbackoff، ومهام مؤجلة، وdead-letter."""
+"""طابور مهام: workers، و retries بـbackoff، ومهام مؤجلة، و dead-letter."""
 import json
 import os
 import threading

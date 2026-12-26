@@ -10,7 +10,7 @@ GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"   # ثابت في RFC 6455
 
 
 def accept_key(client_key: str) -> str:
-    """جواب الhandshake: SHA1(key + GUID) ثم base64."""
+    """جواب الـ handshake: SHA1(key + GUID) ثم base64."""
     digest = hashlib.sha1((client_key + GUID).encode()).digest()
     return base64.b64encode(digest).decode()
 
@@ -37,7 +37,7 @@ def read_frame(sock: socket.socket):
         length = struct.unpack(">Q", read_exact(sock, 8))[0]
     mask = read_exact(sock, 4) if masked else b""
     payload = bytearray(read_exact(sock, length))
-    if masked:                              # الframe الماسكي وحده يُفكّ
+    if masked:                              # الـ frame الماسكي وحده يُفكّ
         for i in range(length):
             payload[i] ^= mask[i % 4]
     return opcode, bytes(payload)

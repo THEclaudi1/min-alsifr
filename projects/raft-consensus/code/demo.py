@@ -1,4 +1,4 @@
-"""خمس عقد: انتخاب، وأوامر، وسقوط القائد، وانتخاب جديد، والتحقق من الlog."""
+"""خمس عقد: انتخاب، وأوامر، وسقوط القائد، وانتخاب جديد، والتحقق من الـ log."""
 from raft import Cluster
 
 print("=== cluster من خمس عقد، و10% من الرسائل تضيع ===")
@@ -32,5 +32,5 @@ for nid in sorted(c.alive):
     print(f"  node{nid}: log={[e['command'] for e in node.log]} commit={node.commit_index}")
 
 logs = [tuple(e["command"] for e in c.nodes[nid].log) for nid in sorted(c.alive)]
-print("\nهل الlogs متطابقة؟", "نعم" if len(set(logs)) == 1 else f"لا: {set(logs)}")
+print("\nهل الـ logs متطابقة؟", "نعم" if len(set(logs)) == 1 else f"لا: {set(logs)}")
 print("الأوامر المطبقة النهائية:", {nid: c.nodes[nid].applied for nid in sorted(c.alive)})

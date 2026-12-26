@@ -1,4 +1,4 @@
-"""نشغّل كودًا غير موثوق: limits على الCPU والذاكرة، وtimeout، ومجلد معزول."""
+"""نشغّل كودًا غير موثوق: limits على الـ CPU والذاكرة، و timeout، ومجلد معزول."""
 import os
 import resource
 import shutil

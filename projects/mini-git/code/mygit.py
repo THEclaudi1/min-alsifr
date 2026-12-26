@@ -28,7 +28,7 @@ def init():
 
 
 def hash_object(kind: str, data: bytes) -> str:
-    """الاسم = sha1(header + المحتوى). الheader فيه النوع والطول."""
+    """الاسم = sha1(header + المحتوى). الـ header فيه النوع والطول."""
     store = f"{kind} {len(data)}".encode() + b"\0" + data
     digest = hashlib.sha1(store).hexdigest()
     path = repo_path("objects", digest[:2], digest[2:])
@@ -78,7 +78,7 @@ def status():
     print("staged:")
     for path, digest in sorted(index.items()):
         print(f"  {path} {digest[:10]}")
-    print("غير staged (موجود على القرص وليس في الindex):")
+    print("غير staged (موجود على القرص وليس في الـ index):")
     for name in sorted(os.listdir(".")):
         if os.path.isfile(name) and name not in index and not name.startswith("."):
             print(f"  {name}")

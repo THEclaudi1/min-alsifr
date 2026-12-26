@@ -1,4 +1,4 @@
 يبدأ WebSocket بـhandshake عبر HTTP: يرسل العميل Sec-WebSocket-Key، ويعيد الخادم
-Sec-WebSocket-Accept محسوبًا بـSHA1 وbase64. بعد ذلك يصبح الاتصال ثنائي الاتجاه،
-وكل رسالة تمر في frame فيه opcode وlength وmask. وping وpong يبقيان الاتصال حيًا.
+Sec-WebSocket-Accept محسوبًا بـSHA1 و base64. بعد ذلك يصبح الاتصال ثنائي الاتجاه،
+وكل رسالة تمر في frame فيه opcode و length و mask. و ping و pong يبقيان الاتصال حيًا.
 الفرق مع HTTP: يستطيع الخادم أن يرسل إلى العميل بلا أن يسأل.

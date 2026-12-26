@@ -7,7 +7,7 @@
 <meta name="description" content="handshake وframes بيديك، ودردشة تصل إلى كل متصل في اللحظة نفسها.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%230f766e'/%3E%3Ctext%20x='16'%20y='23'%20font-size='20'%20text-anchor='middle'%20fill='%23fff'%20font-family='monospace'%3E/%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#0f766e">
-<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/style.css?v=6">
 </head>
 <body>
 <header class="site-head">
@@ -29,6 +29,7 @@
       <li class="chip">⁨Python⁩</li>
       <li class="chip">يُبنى على <a href="../http-server/index.html">خادم ⁨HTTP⁩ من الصفر</a></li>
     </ul>
+    <p class="wa-line"><a class="wa-inline" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span>لديك سؤال حول هذا المشروع؟ راسلني على واتساب</span></a></p>
     <div class="intro"><p>في ⁨HTTP⁩ يسأل العميل ويجيب الخادم. لكن الدردشة تحتاج العكس: أن يرسل الخادم إليك بلا أن تسأل. ⁨WebSocket⁩ يحل هذه المشكلة، وهو ما يعمل في كل تطبيق فيه تحديث فوري.</p><p>في هذا المشروع ننفّذ الـ ⁨handshake⁩ بأنفسنا (⁨SHA1⁩ و ⁨base64⁩)، ونقرأ ونكتب الـ ⁨frames⁩ بايتًا بايتًا، وننفّذ ⁨broadcast⁩ لكل المتصلين. لن نستخدم أي مكتبة ⁨WebSocket⁩.</p><p>الفكرة الكبرى هنا: كثير من البروتوكولات التي تستخدمها كل يوم تبدو معقدة، لكنك عندما تراها من الداخل تجد قليلًا من القواعد. ⁨WebSocket⁩ واحد منها.</p></div>
 
     <section>
@@ -38,71 +39,71 @@
 
     <section class="steps">
       <h2>خطوة بخطوة</h2>
-      <div class="step"><h3><span class="num">1</span>لماذا لا يكفي ⁨HTTP⁩</h3><p>⁨HTTP⁩ يغلق الاتصال بعد كل استجابة (أو يتركه قليلًا). لتعرف أن هناك رسالة جديدة تحتاج إلى السؤال كل ثانية: ⁨polling⁩. هذا يُثقل الخادم ويؤخر التحديث. ⁨WebSocket⁩ يفتح الاتصال مرة واحدة ويتركه مفتوحًا في الاتجاهين.</p></div><div class="step"><h3><span class="num">2</span>الـ ⁨handshake⁩: طلب ⁨HTTP⁩ عادي</h3><p>يبدأ ⁨WebSocket⁩ كـ ⁨HTTP⁩: يرسل العميل ⁨Upgrade⁩: ⁨websocket⁩ و ⁨Sec-WebSocket-Key⁩ (ستة عشر بايتًا عشوائية بترميز ⁨base64⁩). يضيف الخادم إليها ⁨GUID⁩ ثابتًا، ثم ⁨SHA1⁩، ثم ⁨base64⁩، ويعيد النتيجة. إذا وجد العميل القيمة نفسها فقد فهم الخادم، والاتصال يصبح ⁨WebSocket⁩.</p><div class="code "><div class="code-head"><span class="code-path">code/chat_server.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">def accept_key(client_key: str) -&gt; str:
-    """جواب الhandshake: SHA1(key + GUID) ثم base64."""
-    digest = hashlib.sha1((client_key + GUID).encode()).digest()
-    return base64.b64encode(digest).decode()</code></pre></div></div><div class="step"><h3><span class="num">3</span>الرد 101: بداية حياة جديدة</h3><p>بعد حساب الـ ⁨accept⁩ نعيد 101 ⁨Switching⁩ ⁨Protocols⁩ مع الـ ⁨headers⁩. من هذه اللحظة لم يبقَ الـ ⁨socket⁩ يتكلم ⁨HTTP⁩، بل صار يتكلم ⁨frames⁩. لديك بايتات فقط، وبروتوكولك هو من يقرر معناها.</p><div class="code "><div class="code-head"><span class="code-path">code/chat_server.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    def _handshake(self, conn, addr):
-        raw = b""
-        while b"\r\n\r\n" not in raw:
-            chunk = conn.recv(4096)
-            if not chunk:
-                conn.close()
-                return
+      <div class="step"><h3><span class="num">1</span>لماذا لا يكفي ⁨HTTP⁩</h3><p>⁨HTTP⁩ يغلق الاتصال بعد كل استجابة (أو يتركه قليلًا). لتعرف أن هناك رسالة جديدة تحتاج إلى السؤال كل ثانية: ⁨polling⁩. هذا يُثقل الخادم ويؤخر التحديث. ⁨WebSocket⁩ يفتح الاتصال مرة واحدة ويتركه مفتوحًا في الاتجاهين.</p></div><div class="step"><h3><span class="num">2</span>الـ ⁨handshake⁩: طلب ⁨HTTP⁩ عادي</h3><p>يبدأ ⁨WebSocket⁩ كـ ⁨HTTP⁩: يرسل العميل ⁨Upgrade⁩: ⁨websocket⁩ و ⁨Sec-WebSocket-Key⁩ (ستة عشر بايتًا عشوائية بترميز ⁨base64⁩). يضيف الخادم إليها ⁨GUID⁩ ثابتًا، ثم ⁨SHA1⁩، ثم ⁨base64⁩، ويعيد النتيجة. إذا وجد العميل القيمة نفسها فقد فهم الخادم، والاتصال يصبح ⁨WebSocket⁩.</p><div class="code "><div class="code-head"><span class="code-path">code/chat_server.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python"><span class="tok-kw">def</span> <span class="tok-fn">accept_key</span>(client_key: <span class="tok-fn">str</span>) -&gt; <span class="tok-fn">str</span>:
+    <span class="tok-str">"""جواب الـ handshake: SHA1(key + GUID) ثم base64."""</span>
+    digest = <span class="tok-fn">hashlib</span>.<span class="tok-fn">sha1</span>((client_key + GUID).<span class="tok-fn">encode</span>()).<span class="tok-fn">digest</span>()
+    <span class="tok-kw">return</span> <span class="tok-fn">base64</span>.<span class="tok-fn">b64encode</span>(digest).<span class="tok-fn">decode</span>()</code></pre></div></div><div class="step"><h3><span class="num">3</span>الرد 101: بداية حياة جديدة</h3><p>بعد حساب الـ ⁨accept⁩ نعيد 101 ⁨Switching⁩ ⁨Protocols⁩ مع الـ ⁨headers⁩. من هذه اللحظة لم يبقَ الـ ⁨socket⁩ يتكلم ⁨HTTP⁩، بل صار يتكلم ⁨frames⁩. لديك بايتات فقط، وبروتوكولك هو من يقرر معناها.</p><div class="code "><div class="code-head"><span class="code-path">code/chat_server.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    <span class="tok-kw">def</span> <span class="tok-fn">_handshake</span>(<span class="tok-fn">self</span>, conn, addr):
+        raw = b<span class="tok-str">""</span>
+        <span class="tok-kw">while</span> b<span class="tok-str">"\r\n\r\n"</span> <span class="tok-kw">not</span> <span class="tok-kw">in</span> raw:
+            chunk = conn.<span class="tok-fn">recv</span>(<span class="tok-num">4096</span>)
+            <span class="tok-kw">if</span> <span class="tok-kw">not</span> chunk:
+                conn.<span class="tok-fn">close</span>()
+                <span class="tok-kw">return</span>
             raw += chunk
-        lines = raw.decode("utf-8", "replace").split("\r\n")
+        lines = raw.<span class="tok-fn">decode</span>(<span class="tok-str">"utf-8"</span>, <span class="tok-str">"replace"</span>).<span class="tok-fn">split</span>(<span class="tok-str">"\r\n"</span>)
         headers = {}
-        for line in lines[1:]:
-            if ":" in line:
-                k, v = line.split(":", 1)
-                headers[k.strip().lower()] = v.strip()
-        key = headers.get("sec-websocket-key")
-        if headers.get("upgrade", "").lower() != "websocket" or not key:
-            conn.sendall(b"HTTP/1.1 400 Bad Request\r\n\r\n")
-            conn.close()
-            return
+        <span class="tok-kw">for</span> line <span class="tok-kw">in</span> lines[<span class="tok-num">1</span>:]:
+            <span class="tok-kw">if</span> <span class="tok-str">":"</span> <span class="tok-kw">in</span> line:
+                k, v = line.<span class="tok-fn">split</span>(<span class="tok-str">":"</span>, <span class="tok-num">1</span>)
+                headers[k.<span class="tok-fn">strip</span>().<span class="tok-fn">lower</span>()] = v.<span class="tok-fn">strip</span>()
+        key = headers.<span class="tok-fn">get</span>(<span class="tok-str">"sec-websocket-key"</span>)
+        <span class="tok-kw">if</span> headers.<span class="tok-fn">get</span>(<span class="tok-str">"upgrade"</span>, <span class="tok-str">""</span>).<span class="tok-fn">lower</span>() != <span class="tok-str">"websocket"</span> <span class="tok-kw">or</span> <span class="tok-kw">not</span> key:
+            conn.<span class="tok-fn">sendall</span>(b<span class="tok-str">"HTTP/1.1 400 Bad Request\r\n\r\n"</span>)
+            conn.<span class="tok-fn">close</span>()
+            <span class="tok-kw">return</span>
         response = (
-            "HTTP/1.1 101 Switching Protocols\r\n"
-            "Upgrade: websocket\r\n"
-            "Connection: Upgrade\r\n"
-            f"Sec-WebSocket-Accept: {accept_key(key)}\r\n\r\n"
+            <span class="tok-str">"HTTP/1.1 101 Switching Protocols\r\n"</span>
+            <span class="tok-str">"Upgrade: websocket\r\n"</span>
+            <span class="tok-str">"Connection: Upgrade\r\n"</span>
+            f<span class="tok-str">"Sec-WebSocket-Accept: {accept_key(key)}\r\n\r\n"</span>
         )
-        conn.sendall(response.encode())</code></pre></div></div><div class="step"><h3><span class="num">4</span>قراءة ⁨frame⁩: لكل بايت معنى</h3><p>البايت الأول فيه ⁨FIN⁩ (هل هذه آخر قطعة) و ⁨opcode⁩ (1 نص، 2 بايتات، 8 إغلاق، 9 ⁨ping⁩، 10 ⁨pong⁩). البايت الثاني فيه هل هو ⁨masked⁩ والطول. الطول قد يكون صغيرًا، أو 126 ثم بايتان، أو 127 ثم ثمانية. بعد ذلك يأتي الـ ⁨mask⁩ (أربعة بايتات) ثم الـ ⁨payload⁩. العميل يجب أن يماسك دائمًا، والخادم لا.</p><div class="code "><div class="code-head"><span class="code-path">code/chat_server.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">def read_frame(sock: socket.socket):
-    """نقرأ frame كاملًا: بايتا headers + length + mask + payload."""
-    b1, b2 = read_exact(sock, 2)
+        conn.<span class="tok-fn">sendall</span>(response.<span class="tok-fn">encode</span>())</code></pre></div></div><div class="step"><h3><span class="num">4</span>قراءة ⁨frame⁩: لكل بايت معنى</h3><p>البايت الأول فيه ⁨FIN⁩ (هل هذه آخر قطعة) و ⁨opcode⁩ (1 نص، 2 بايتات، 8 إغلاق، 9 ⁨ping⁩، 10 ⁨pong⁩). البايت الثاني فيه هل هو ⁨masked⁩ والطول. الطول قد يكون صغيرًا، أو 126 ثم بايتان، أو 127 ثم ثمانية. بعد ذلك يأتي الـ ⁨mask⁩ (أربعة بايتات) ثم الـ ⁨payload⁩. العميل يجب أن يماسك دائمًا، والخادم لا.</p><div class="code "><div class="code-head"><span class="code-path">code/chat_server.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python"><span class="tok-kw">def</span> <span class="tok-fn">read_frame</span>(sock: <span class="tok-fn">socket</span>.<span class="tok-fn">socket</span>):
+    <span class="tok-str">"""نقرأ frame كاملًا: بايتا headers + length + mask + payload."""</span>
+    b1, b2 = <span class="tok-fn">read_exact</span>(sock, <span class="tok-num">2</span>)
     opcode = b1 &amp; 0x0F
-    masked = b2 &gt;&gt; 7
+    masked = b2 &gt;&gt; <span class="tok-num">7</span>
     length = b2 &amp; 0x7F
-    if length == 126:
-        length = struct.unpack("&gt;H", read_exact(sock, 2))[0]
-    elif length == 127:
-        length = struct.unpack("&gt;Q", read_exact(sock, 8))[0]
-    mask = read_exact(sock, 4) if masked else b""
-    payload = bytearray(read_exact(sock, length))
-    if masked:                              # الframe الماسكي وحده يُفكّ
-        for i in range(length):
-            payload[i] ^= mask[i % 4]
-    return opcode, bytes(payload)</code></pre></div></div><div class="step"><h3><span class="num">5</span>كتابة ⁨frame⁩: الخادم بلا ⁨mask⁩</h3><p>الكتابة أسهل من القراءة: نضع ⁨FIN⁩ و ⁨opcode⁩، ثم الطول بالطريقة المناسبة، ثم الـ ⁨payload⁩. لاحظ الفرق: ⁨make_frame⁩ الخاصة بالخادم لا تماسك، و ⁨make_client_frame⁩ تماسك، لأن ⁨RFC⁩ يفرض ذلك. هذا التفصيل الصغير يوقف كثيرًا من الناس عند كتابة ⁨client⁩.</p><div class="code "><div class="code-head"><span class="code-path">code/chat_server.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">def make_frame(payload, opcode: int = 1) -&gt; bytes:
-    """frame من الخادم: بلا mask (العميل وحده يماسك)."""
-    data = payload.encode() if isinstance(payload, str) else payload
-    head = bytes([0x80 | opcode])
-    n = len(data)
-    if n &lt; 126:
-        head += bytes([n])
-    elif n &lt; 65536:
-        head += bytes([126]) + struct.pack("&gt;H", n)
-    else:
-        head += bytes([127]) + struct.pack("&gt;Q", n)
-    return head + data</code></pre></div></div><div class="step"><h3><span class="num">6</span>⁨broadcast⁩: رسالة واحدة للجميع</h3><p>لكل عميل ⁨thread⁩ يقرأ منه. عندما يصل نص نحفظه في الـ ⁨history⁩ ونرسله إلى كل المتصلين. نحتاج ⁨lock⁩ لأن الـ ⁨threads⁩ تكتب في الوقت نفسه، ونحتاج إزالة من انقطع اتصاله بلا إيقاف الباقين. ⁨ping⁩ و ⁨pong⁩ يبقيان الاتصال حيًا حتى نعرف أنه مقطوع.</p><div class="code "><div class="code-head"><span class="code-path">code/chat_server.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    def broadcast(self, line: str):
-        data = make_frame(line)
-        with self.lock:
+    <span class="tok-kw">if</span> length == <span class="tok-num">126</span>:
+        length = <span class="tok-fn">struct</span>.<span class="tok-fn">unpack</span>(<span class="tok-str">"&gt;H"</span>, <span class="tok-fn">read_exact</span>(sock, <span class="tok-num">2</span>))[<span class="tok-num">0</span>]
+    <span class="tok-kw">elif</span> length == <span class="tok-num">127</span>:
+        length = <span class="tok-fn">struct</span>.<span class="tok-fn">unpack</span>(<span class="tok-str">"&gt;Q"</span>, <span class="tok-fn">read_exact</span>(sock, <span class="tok-num">8</span>))[<span class="tok-num">0</span>]
+    mask = <span class="tok-fn">read_exact</span>(sock, <span class="tok-num">4</span>) <span class="tok-kw">if</span> masked <span class="tok-kw">else</span> b<span class="tok-str">""</span>
+    payload = <span class="tok-fn">bytearray</span>(<span class="tok-fn">read_exact</span>(sock, length))
+    <span class="tok-kw">if</span> masked:                              <span class="tok-com"># الـ frame الماسكي وحده يُفكّ</span>
+        <span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-fn">range</span>(length):
+            payload[i] ^= mask[i % <span class="tok-num">4</span>]
+    <span class="tok-kw">return</span> opcode, <span class="tok-fn">bytes</span>(payload)</code></pre></div></div><div class="step"><h3><span class="num">5</span>كتابة ⁨frame⁩: الخادم بلا ⁨mask⁩</h3><p>الكتابة أسهل من القراءة: نضع ⁨FIN⁩ و ⁨opcode⁩، ثم الطول بالطريقة المناسبة، ثم الـ ⁨payload⁩. لاحظ الفرق: ⁨make_frame⁩ الخاصة بالخادم لا تماسك، و ⁨make_client_frame⁩ تماسك، لأن ⁨RFC⁩ يفرض ذلك. هذا التفصيل الصغير يوقف كثيرًا من الناس عند كتابة ⁨client⁩.</p><div class="code "><div class="code-head"><span class="code-path">code/chat_server.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python"><span class="tok-kw">def</span> <span class="tok-fn">make_frame</span>(payload, opcode: <span class="tok-fn">int</span> = <span class="tok-num">1</span>) -&gt; <span class="tok-fn">bytes</span>:
+    <span class="tok-str">"""frame من الخادم: بلا mask (العميل وحده يماسك)."""</span>
+    data = payload.<span class="tok-fn">encode</span>() <span class="tok-kw">if</span> <span class="tok-fn">isinstance</span>(payload, <span class="tok-fn">str</span>) <span class="tok-kw">else</span> payload
+    head = <span class="tok-fn">bytes</span>([0x80 | opcode])
+    n = <span class="tok-fn">len</span>(data)
+    <span class="tok-kw">if</span> n &lt; <span class="tok-num">126</span>:
+        head += <span class="tok-fn">bytes</span>([n])
+    <span class="tok-kw">elif</span> n &lt; <span class="tok-num">65536</span>:
+        head += <span class="tok-fn">bytes</span>([<span class="tok-num">126</span>]) + <span class="tok-fn">struct</span>.<span class="tok-fn">pack</span>(<span class="tok-str">"&gt;H"</span>, n)
+    <span class="tok-kw">else</span>:
+        head += <span class="tok-fn">bytes</span>([<span class="tok-num">127</span>]) + <span class="tok-fn">struct</span>.<span class="tok-fn">pack</span>(<span class="tok-str">"&gt;Q"</span>, n)
+    <span class="tok-kw">return</span> head + data</code></pre></div></div><div class="step"><h3><span class="num">6</span>⁨broadcast⁩: رسالة واحدة للجميع</h3><p>لكل عميل ⁨thread⁩ يقرأ منه. عندما يصل نص نحفظه في الـ ⁨history⁩ ونرسله إلى كل المتصلين. نحتاج ⁨lock⁩ لأن الـ ⁨threads⁩ تكتب في الوقت نفسه، ونحتاج إزالة من انقطع اتصاله بلا إيقاف الباقين. ⁨ping⁩ و ⁨pong⁩ يبقيان الاتصال حيًا حتى نعرف أنه مقطوع.</p><div class="code "><div class="code-head"><span class="code-path">code/chat_server.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">    <span class="tok-kw">def</span> <span class="tok-fn">broadcast</span>(<span class="tok-fn">self</span>, line: <span class="tok-fn">str</span>):
+        data = <span class="tok-fn">make_frame</span>(line)
+        <span class="tok-kw">with</span> <span class="tok-fn">self</span>.lock:
             dead = []
-            for name, sock in self.clients.items():
-                try:
-                    sock.sendall(data)
-                except OSError:
-                    dead.append(name)
-            for name in dead:
-                self.clients.pop(name, None)</code></pre></div></div>
+            <span class="tok-kw">for</span> name, sock <span class="tok-kw">in</span> <span class="tok-fn">self</span>.clients.<span class="tok-fn">items</span>():
+                <span class="tok-kw">try</span>:
+                    sock.<span class="tok-fn">sendall</span>(data)
+                <span class="tok-kw">except</span> OSError:
+                    dead.<span class="tok-fn">append</span>(name)
+            <span class="tok-kw">for</span> name <span class="tok-kw">in</span> dead:
+                <span class="tok-fn">self</span>.clients.<span class="tok-fn">pop</span>(name, <span class="tok-kw">None</span>)</code></pre></div></div>
     </section>
 
     <section>
@@ -114,8 +115,8 @@ python3 demo.py</pre></div>
       <div class="term"><div class="term-head">output</div><pre>ws server listening on ws://127.0.0.1:8790
 [server] مروان joined (1 online)
 [مروان] HTTP/1.1 101 Switching Protocols | accept key correct: True
-[سلمى] HTTP/1.1 101 Switching Protocols | accept key correct: True
 [server] سلمى joined (2 online)
+[سلمى] HTTP/1.1 101 Switching Protocols | accept key correct: True
 [server] broadcast 'مروان: مرحبًا، هل تسمعني؟'
 [مروان يستقبل] مروان: مرحبًا، هل تسمعني؟
 [سلمى يستقبل] مروان: مرحبًا، هل تسمعني؟
@@ -145,7 +146,7 @@ history on server: ['مروان: مرحبًا، هل تسمعني؟', 'سلمى:
     <section>
       <h2>الكود الكامل</h2>
       <p>الملفات كاملة هنا، وتعمل كما هي:</p>
-      <ul class="files"><li><a href="code/chat_server.py">code/chat_server.py</a><span>5565 بايت</span></li><li><a href="code/demo.py">code/demo.py</a><span>2183 بايت</span></li></ul>
+      <ul class="files"><li><a href="code/chat_server.py">code/chat_server.py</a><span>5571 بايت</span></li><li><a href="code/demo.py">code/demo.py</a><span>2186 بايت</span></li></ul>
     </section>
   </article>
   <nav class="pager"><a class="prev" href="../url-shortener/index.html">→ مختصر روابط</a><a class="next" href="../job-queue/index.html">طابور مهام بـworkers ←</a></nav>
@@ -153,10 +154,11 @@ history on server: ['مروان: مرحبًا، هل تسمعني؟', 'سلمى:
 <footer class="site-foot">
   <p>من الصفر — مشاريع مفتوحة المصدر لفهم التقنية من الداخل. <a href="../../LICENSE">رخصة MIT</a>.</p>
   <p class="foot-author">بقلم <a href="https://github.com/marouane-benikkou" target="_blank" rel="noopener">مروان بن يكو</a> <span class="latin">MAROUANE BENIKKOU</span> · <a href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener">المستودع على GitHub</a> · <a href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener">⭐ Star</a></p>
+  <p class="foot-wa"><a class="wa-inline" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span>لديك سؤال؟ راسلني على واتساب</span></a></p>
 </footer>
 <a class="wa-float" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener" aria-label="تواصل معي على واتساب" title="لديك سؤال؟ أرسله لي على واتساب">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
 </a>
-<script src="../../assets/app.js"></script>
+<script src="../../assets/app.js?v=6"></script>
 </body>
 </html>

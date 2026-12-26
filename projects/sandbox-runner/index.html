@@ -7,7 +7,7 @@
 <meta name="description" content="نشغّل كود الآخرين بحدود على الCPU والذاكرة والوقت.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%230f766e'/%3E%3Ctext%20x='16'%20y='23'%20font-size='20'%20text-anchor='middle'%20fill='%23fff'%20font-family='monospace'%3E/%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#0f766e">
-<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/style.css?v=6">
 </head>
 <body>
 <header class="site-head">
@@ -29,6 +29,7 @@
       <li class="chip">⁨Python⁩</li>
       
     </ul>
+    <p class="wa-line"><a class="wa-inline" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span>لديك سؤال حول هذا المشروع؟ راسلني على واتساب</span></a></p>
     <div class="intro"><p>عندما تشغّل كودًا كتبه شخص آخر فلا ضمانة عندك: قد يكتب ⁨boucle⁩ لا نهائية، أو يملأ الذاكرة، أو يولّد آلاف العمليات. إن لم تضع حدودًا فسيسقط الخادم كله.</p><p>في هذا المشروع نبني مشغّلًا يأخذ كودًا، ويشغّله في مجلد مؤقت، بحدود من النظام (⁨rlimits⁩) على الـ ⁨CPU⁩ والذاكرة وحجم الملفات وعدد العمليات، مع ⁨timeout⁩ و ⁨env⁩ نظيف. ثم يعيد حكمًا واضحًا: نجح، أو قُتل، أو انتهى وقته.</p><p>هذه الفكرة نفسها تعمل في مواقع التمارين وفي ⁨CI⁩، لكنها تضيف ⁨namespaces⁩ و ⁨containers⁩. هنا نفهم الطبقة الأولى، وما يمكن فعله بالضبط بلا ⁨root⁩.</p></div>
 
     <section>
@@ -38,63 +39,63 @@
 
     <section class="steps">
       <h2>خطوة بخطوة</h2>
-      <div class="step"><h3><span class="num">1</span>ثلاثة أنواع من الحماية</h3><p>حدود الموارد (⁨rlimit⁩): كم من الـ ⁨CPU⁩، وكم من الذاكرة، وكم من الملف. الوقت: ⁨timeout⁩ حتى لا ينتظر إلى الأبد. العزل: مجلد مؤقت، و ⁨env⁩ فارغ، وبلا شبكة. كل واحدة تحمي من نوع مختلف من المشاكل.</p></div><div class="step"><h3><span class="num">2</span>⁨rlimit⁩: النظام هو من يوقف</h3><p>⁨setrlimit⁩ يقول للنظام: هذه العملية لا تتجاوز هذا الحد. عند تجاوز الـ ⁨CPU⁩ يرسل لها ⁨SIGXCPU⁩، وعند تجاوز الذاكرة تفشل ⁨malloc⁩. هذا أفضل من أي فحص في الكود، لأنه يُنفَّذ من خارج الكود.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">def make_limits(cpu_seconds: int, memory_bytes: int, processes: int):
-    def apply():
-        os.setsid()                                   # مجموعة خاصة حتى نستطيع قتل كل شيء
-        resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds + 1))
-        resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
-        resource.setrlimit(resource.RLIMIT_FSIZE, (2 * MB, 2 * MB))
-        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-        resource.setrlimit(resource.RLIMIT_NPROC, (processes, processes))
-    return apply</code></pre></div></div><div class="step"><h3><span class="num">3</span>لماذا يُحسب عدد العمليات على المستخدم</h3><p>⁨RLIMIT_NPROC⁩ ليس على العملية بل على المستخدم كله. لو وضعت رقمًا صغيرًا فقد تمنع نفسك من ⁨fork⁩. لذلك نحسب عدد عمليات المستخدم الآن ونضيف هامشًا صغيرًا. هذا من التفاصيل التي تفرّق بين كود يعمل وكود ينهار.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">def current_processes() -&gt; int:
-    """كم من process عند المستخدم نفسه الآن (RLIMIT_NPROC يُحسب على المستخدم)."""
-    uid = os.getuid()
-    count = 0
-    for pid in os.listdir("/proc"):
-        if not pid.isdigit():
-            continue
-        try:
-            with open(f"/proc/{pid}/status") as f:
-                for line in f:
-                    if line.startswith("Uid:"):
-                        if int(line.split()[1]) == uid:
-                            count += 1
-                        break
-        except (FileNotFoundError, PermissionError):
-            continue
-    return count</code></pre></div></div><div class="step"><h3><span class="num">4</span>التشغيل: ⁨subprocess⁩ مع ⁨timeout⁩</h3><p>نكتب الكود في مجلد مؤقت، ونشغّله في ⁨process⁩ جديد، ونعطيه فقط ⁨PATH⁩ و ⁨HOME⁩ الخاص بالمجلد المؤقت. ⁨setsid⁩ تضع العملية في مجموعة خاصة، وهذا ما يجعلك قادرًا على قتل كل شيء حتى لو ولّد عمليات. و ⁨timeout⁩ يقتل العملية عند تجاوز الوقت.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">def run_untrusted(code: str, timeout=3.0, cpu_seconds=1, memory_mb=128, max_output=2000):
-    workdir = tempfile.mkdtemp(prefix="sandbox-")
-    script = os.path.join(workdir, "main.py")
-    with open(script, "w", encoding="utf-8") as f:
-        f.write(code)
-    limit = make_limits(cpu_seconds, memory_mb * MB, current_processes() + 8)
-    started = time.time()
-    try:
-        proc = subprocess.run(
-            [sys.executable, "-I", "-S", "main.py"],
+      <div class="step"><h3><span class="num">1</span>ثلاثة أنواع من الحماية</h3><p>حدود الموارد (⁨rlimit⁩): كم من الـ ⁨CPU⁩، وكم من الذاكرة، وكم من الملف. الوقت: ⁨timeout⁩ حتى لا ينتظر إلى الأبد. العزل: مجلد مؤقت، و ⁨env⁩ فارغ، وبلا شبكة. كل واحدة تحمي من نوع مختلف من المشاكل.</p></div><div class="step"><h3><span class="num">2</span>⁨rlimit⁩: النظام هو من يوقف</h3><p>⁨setrlimit⁩ يقول للنظام: هذه العملية لا تتجاوز هذا الحد. عند تجاوز الـ ⁨CPU⁩ يرسل لها ⁨SIGXCPU⁩، وعند تجاوز الذاكرة تفشل ⁨malloc⁩. هذا أفضل من أي فحص في الكود، لأنه يُنفَّذ من خارج الكود.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python"><span class="tok-kw">def</span> <span class="tok-fn">make_limits</span>(cpu_seconds: <span class="tok-fn">int</span>, memory_bytes: <span class="tok-fn">int</span>, processes: <span class="tok-fn">int</span>):
+    <span class="tok-kw">def</span> <span class="tok-fn">apply</span>():
+        <span class="tok-fn">os</span>.<span class="tok-fn">setsid</span>()                                   <span class="tok-com"># مجموعة خاصة حتى نستطيع قتل كل شيء</span>
+        <span class="tok-fn">resource</span>.<span class="tok-fn">setrlimit</span>(<span class="tok-fn">resource</span>.RLIMIT_CPU, (cpu_seconds, cpu_seconds + <span class="tok-num">1</span>))
+        <span class="tok-fn">resource</span>.<span class="tok-fn">setrlimit</span>(<span class="tok-fn">resource</span>.RLIMIT_AS, (memory_bytes, memory_bytes))
+        <span class="tok-fn">resource</span>.<span class="tok-fn">setrlimit</span>(<span class="tok-fn">resource</span>.RLIMIT_FSIZE, (<span class="tok-num">2</span> * MB, <span class="tok-num">2</span> * MB))
+        <span class="tok-fn">resource</span>.<span class="tok-fn">setrlimit</span>(<span class="tok-fn">resource</span>.RLIMIT_CORE, (<span class="tok-num">0</span>, <span class="tok-num">0</span>))
+        <span class="tok-fn">resource</span>.<span class="tok-fn">setrlimit</span>(<span class="tok-fn">resource</span>.RLIMIT_NPROC, (processes, processes))
+    <span class="tok-kw">return</span> apply</code></pre></div></div><div class="step"><h3><span class="num">3</span>لماذا يُحسب عدد العمليات على المستخدم</h3><p>⁨RLIMIT_NPROC⁩ ليس على العملية بل على المستخدم كله. لو وضعت رقمًا صغيرًا فقد تمنع نفسك من ⁨fork⁩. لذلك نحسب عدد عمليات المستخدم الآن ونضيف هامشًا صغيرًا. هذا من التفاصيل التي تفرّق بين كود يعمل وكود ينهار.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python"><span class="tok-kw">def</span> <span class="tok-fn">current_processes</span>() -&gt; <span class="tok-fn">int</span>:
+    <span class="tok-str">"""كم من process عند المستخدم نفسه الآن (RLIMIT_NPROC يُحسب على المستخدم)."""</span>
+    uid = <span class="tok-fn">os</span>.<span class="tok-fn">getuid</span>()
+    count = <span class="tok-num">0</span>
+    <span class="tok-kw">for</span> pid <span class="tok-kw">in</span> <span class="tok-fn">os</span>.<span class="tok-fn">listdir</span>(<span class="tok-str">"/proc"</span>):
+        <span class="tok-kw">if</span> <span class="tok-kw">not</span> pid.<span class="tok-fn">isdigit</span>():
+            <span class="tok-kw">continue</span>
+        <span class="tok-kw">try</span>:
+            <span class="tok-kw">with</span> <span class="tok-fn">open</span>(f<span class="tok-str">"/proc/{pid}/status"</span>) <span class="tok-kw">as</span> f:
+                <span class="tok-kw">for</span> line <span class="tok-kw">in</span> f:
+                    <span class="tok-kw">if</span> line.<span class="tok-fn">startswith</span>(<span class="tok-str">"Uid:"</span>):
+                        <span class="tok-kw">if</span> <span class="tok-fn">int</span>(line.<span class="tok-fn">split</span>()[<span class="tok-num">1</span>]) == uid:
+                            count += <span class="tok-num">1</span>
+                        <span class="tok-kw">break</span>
+        <span class="tok-kw">except</span> (FileNotFoundError, PermissionError):
+            <span class="tok-kw">continue</span>
+    <span class="tok-kw">return</span> count</code></pre></div></div><div class="step"><h3><span class="num">4</span>التشغيل: ⁨subprocess⁩ مع ⁨timeout⁩</h3><p>نكتب الكود في مجلد مؤقت، ونشغّله في ⁨process⁩ جديد، ونعطيه فقط ⁨PATH⁩ و ⁨HOME⁩ الخاص بالمجلد المؤقت. ⁨setsid⁩ تضع العملية في مجموعة خاصة، وهذا ما يجعلك قادرًا على قتل كل شيء حتى لو ولّد عمليات. و ⁨timeout⁩ يقتل العملية عند تجاوز الوقت.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python"><span class="tok-kw">def</span> <span class="tok-fn">run_untrusted</span>(code: <span class="tok-fn">str</span>, timeout=<span class="tok-num">3.0</span>, cpu_seconds=<span class="tok-num">1</span>, memory_mb=<span class="tok-num">128</span>, max_output=<span class="tok-num">2000</span>):
+    workdir = <span class="tok-fn">tempfile</span>.<span class="tok-fn">mkdtemp</span>(prefix=<span class="tok-str">"sandbox-"</span>)
+    script = <span class="tok-fn">os</span>.path.<span class="tok-fn">join</span>(workdir, <span class="tok-str">"main.py"</span>)
+    <span class="tok-kw">with</span> <span class="tok-fn">open</span>(script, <span class="tok-str">"w"</span>, encoding=<span class="tok-str">"utf-8"</span>) <span class="tok-kw">as</span> f:
+        f.<span class="tok-fn">write</span>(code)
+    limit = <span class="tok-fn">make_limits</span>(cpu_seconds, memory_mb * MB, <span class="tok-fn">current_processes</span>() + <span class="tok-num">8</span>)
+    started = <span class="tok-fn">time</span>.<span class="tok-fn">time</span>()
+    <span class="tok-kw">try</span>:
+        proc = <span class="tok-fn">subprocess</span>.<span class="tok-fn">run</span>(
+            [<span class="tok-fn">sys</span>.executable, <span class="tok-str">"-I"</span>, <span class="tok-str">"-S"</span>, <span class="tok-str">"main.py"</span>],
             cwd=workdir,
             preexec_fn=limit,
-            capture_output=True,
+            capture_output=<span class="tok-kw">True</span>,
             timeout=timeout,
-            env={"PATH": "/usr/bin:/bin", "HOME": workdir},   # بلا env الخاص بنا
+            env={<span class="tok-str">"PATH"</span>: <span class="tok-str">"/usr/bin:/bin"</span>, <span class="tok-str">"HOME"</span>: workdir},   <span class="tok-com"># بلا env الخاص بنا</span>
         )
-        duration = time.time() - started
-        stdout = proc.stdout.decode("utf-8", "replace")[:max_output]
-        stderr = proc.stderr.decode("utf-8", "replace")[-max_output:]
-        if proc.returncode == 0:
-            verdict = "نجح"
-        elif proc.returncode &lt; 0:
-            verdict = f"قُتل بالإشارة {-proc.returncode} ({signal.Signals(-proc.returncode).name})"
-        else:
-            verdict = f"فشل (exit {proc.returncode})"
-        return {"verdict": verdict, "exit": proc.returncode, "stdout": stdout,
-                "stderr": stderr, "seconds": duration, "workdir": workdir}
-    except subprocess.TimeoutExpired as exc:</code></pre></div></div><div class="step"><h3><span class="num">5</span>قراءة النتيجة: ⁨returncode⁩ يتكلم</h3><p>⁨returncode⁩ = 0 يعني نجاحًا. القيمة السالبة تعني قُتل بإشارة (24 = ⁨SIGXCPU⁩، 9 = ⁨SIGKILL⁩). القيمة الموجبة تعني أن الكود عاد بخطأ. ونقصّ الـ ⁨output⁩ حتى لا يغرقك أحدهم بمئة ميغابايت من الطباعة.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">        if proc.returncode == 0:
-            verdict = "نجح"
-        elif proc.returncode &lt; 0:
-            verdict = f"قُتل بالإشارة {-proc.returncode} ({signal.Signals(-proc.returncode).name})"
-        else:
-            verdict = f"فشل (exit {proc.returncode})"</code></pre></div></div>
+        duration = <span class="tok-fn">time</span>.<span class="tok-fn">time</span>() - started
+        stdout = proc.stdout.<span class="tok-fn">decode</span>(<span class="tok-str">"utf-8"</span>, <span class="tok-str">"replace"</span>)[:max_output]
+        stderr = proc.stderr.<span class="tok-fn">decode</span>(<span class="tok-str">"utf-8"</span>, <span class="tok-str">"replace"</span>)[-max_output:]
+        <span class="tok-kw">if</span> proc.returncode == <span class="tok-num">0</span>:
+            verdict = <span class="tok-str">"نجح"</span>
+        <span class="tok-kw">elif</span> proc.returncode &lt; <span class="tok-num">0</span>:
+            verdict = f<span class="tok-str">"قُتل بالإشارة {-proc.returncode} ({signal.Signals(-proc.returncode).name})"</span>
+        <span class="tok-kw">else</span>:
+            verdict = f<span class="tok-str">"فشل (exit {proc.returncode})"</span>
+        <span class="tok-kw">return</span> {<span class="tok-str">"verdict"</span>: verdict, <span class="tok-str">"exit"</span>: proc.returncode, <span class="tok-str">"stdout"</span>: stdout,
+                <span class="tok-str">"stderr"</span>: stderr, <span class="tok-str">"seconds"</span>: duration, <span class="tok-str">"workdir"</span>: workdir}
+    <span class="tok-kw">except</span> <span class="tok-fn">subprocess</span>.TimeoutExpired <span class="tok-kw">as</span> exc:</code></pre></div></div><div class="step"><h3><span class="num">5</span>قراءة النتيجة: ⁨returncode⁩ يتكلم</h3><p>⁨returncode⁩ = 0 يعني نجاحًا. القيمة السالبة تعني قُتل بإشارة (24 = ⁨SIGXCPU⁩، 9 = ⁨SIGKILL⁩). القيمة الموجبة تعني أن الكود عاد بخطأ. ونقصّ الـ ⁨output⁩ حتى لا يغرقك أحدهم بمئة ميغابايت من الطباعة.</p><div class="code "><div class="code-head"><span class="code-path">code/sandbox.py</span><button class="copy" type="button" aria-label="انسخ الكود">نسخ</button></div><pre><code data-lang="python">        <span class="tok-kw">if</span> proc.returncode == <span class="tok-num">0</span>:
+            verdict = <span class="tok-str">"نجح"</span>
+        <span class="tok-kw">elif</span> proc.returncode &lt; <span class="tok-num">0</span>:
+            verdict = f<span class="tok-str">"قُتل بالإشارة {-proc.returncode} ({signal.Signals(-proc.returncode).name})"</span>
+        <span class="tok-kw">else</span>:
+            verdict = f<span class="tok-str">"فشل (exit {proc.returncode})"</span></code></pre></div></div>
     </section>
 
     <section>
@@ -108,10 +109,10 @@ python3 demo.py</pre></div>
 stdout: sum of squares: 285
 
 === boucle لا نهائية ===
-الحكم: قُتل بالإشارة 24 (SIGXCPU) | الوقت: 1.01s
+الحكم: قُتل بالإشارة 24 (SIGXCPU) | الوقت: 1.00s
 
 === ذاكرة كبيرة ===
-الحكم: فشل (exit 1) | الوقت: 0.03s
+الحكم: فشل (exit 1) | الوقت: 0.02s
 stdout: أملأ الذاكرة...
 stderr (آخر سطر): MemoryError
 
@@ -140,7 +141,7 @@ stdout: أحاول توليد عمليات...
     <section>
       <h2>الكود الكامل</h2>
       <p>الملفات كاملة هنا، وتعمل كما هي:</p>
-      <ul class="files"><li><a href="code/demo.py">code/demo.py</a><span>1274 بايت</span></li><li><a href="code/sandbox.py">code/sandbox.py</a><span>3154 بايت</span></li></ul>
+      <ul class="files"><li><a href="code/demo.py">code/demo.py</a><span>1276 بايت</span></li><li><a href="code/sandbox.py">code/sandbox.py</a><span>3158 بايت</span></li></ul>
     </section>
   </article>
   <nav class="pager"><a class="prev" href="../interpreter/index.html">→ لغة برمجة صغيرة</a><a class="next" href="../raft-consensus/index.html">إجماع Raft ←</a></nav>
@@ -148,10 +149,11 @@ stdout: أحاول توليد عمليات...
 <footer class="site-foot">
   <p>من الصفر — مشاريع مفتوحة المصدر لفهم التقنية من الداخل. <a href="../../LICENSE">رخصة MIT</a>.</p>
   <p class="foot-author">بقلم <a href="https://github.com/marouane-benikkou" target="_blank" rel="noopener">مروان بن يكو</a> <span class="latin">MAROUANE BENIKKOU</span> · <a href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener">المستودع على GitHub</a> · <a href="https://github.com/marouane-benikkou/min-alsifr" target="_blank" rel="noopener">⭐ Star</a></p>
+  <p class="foot-wa"><a class="wa-inline" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span>لديك سؤال؟ راسلني على واتساب</span></a></p>
 </footer>
 <a class="wa-float" href="https://wa.me/212674143786?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C+%D9%84%D8%AF%D9%8A+%D8%B3%D8%A4%D8%A7%D9%84+%D8%AD%D9%88%D9%84+%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9+%D9%81%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9" target="_blank" rel="noopener" aria-label="تواصل معي على واتساب" title="لديك سؤال؟ أرسله لي على واتساب">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
 </a>
-<script src="../../assets/app.js"></script>
+<script src="../../assets/app.js?v=6"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-HTTP هو بروتوكول الطلبات والاستجابات. يرسل العميل طلبًا فيه method وpath وheaders،
-ويعيد الخادم status code وheaders وbody. أهم methods: GET وPOST وPUT وDELETE.
+HTTP هو بروتوكول الطلبات والاستجابات. يرسل العميل طلبًا فيه method و path و headers،
+ويعيد الخادم status code و headers و body. أهم methods: GET و POST و PUT و DELETE.
 الحالات المشهورة: 200 OK، و301 redirect، و404 not found، و500 server error.
-HTTP بلا حالة: كل طلب مستقل، ولهذا نحتاج cookies وsessions.
+HTTP بلا حالة: كل طلب مستقل، ولهذا نحتاج cookies و sessions.

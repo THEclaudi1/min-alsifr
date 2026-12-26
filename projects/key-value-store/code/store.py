@@ -13,7 +13,7 @@ class KVStore:
         self._replay()
 
     def _replay(self):
-        """عند التشغيل نعيد قراءة الlog لنعود إلى الحالة نفسها."""
+        """عند التشغيل نعيد قراءة الـ log لنعود إلى الحالة نفسها."""
         if not os.path.exists(self.path):
             return
         with open(self.path, encoding="utf-8") as f:

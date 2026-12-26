@@ -1,4 +1,4 @@
-"""أربعة سيناريوهات: كود سليم، وboucle لا نهائية، وذاكرة كبيرة، وfork bomb."""
+"""أربعة سيناريوهات: كود سليم، و boucle لا نهائية، وذاكرة كبيرة، و fork bomb."""
 from sandbox import run_untrusted
 
 cases = {
